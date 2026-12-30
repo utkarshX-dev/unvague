@@ -77,12 +77,13 @@ export function ThemeSelector() {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="neo-btn bg-surface p-2 inline-flex items-center justify-center rounded-md"
+        className="neo-btn bg-surface px-3 py-2 inline-flex items-center justify-center gap-2 rounded-md text-xs font-bold"
         aria-expanded={open}
         aria-label={`Theme: ${currentTheme.name}`}
         title={`Theme: ${currentTheme.name}`}
       >
-        <SwatchBook className="w-4 h-4" style={{ color: currentTheme.color }} />
+        <SwatchBook className="w-4 h-4" style={{ color: "var(--color-primary)" }} />
+        <span>Themes</span>
       </button>
 
       <AnimatePresence>

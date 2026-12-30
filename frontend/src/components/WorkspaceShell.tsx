@@ -252,16 +252,20 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               <Menu size={18} />
             </button>
             <div className="min-w-0">
-              <div className="font-mono text-[9px] font-bold uppercase tracking-[0.15em] text-muted">
-                Brief workspace
-              </div>
-              <div className="truncate text-sm font-semibold">{title}</div>
+              <div className="truncate font-heading text-lg font-bold tracking-tight">{title}</div>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <ThemeSelector />
             {user && (
-              <span className="hidden max-w-40 truncate text-xs text-muted md:block" title={user.email}>
+              <span
+                className="hidden max-w-40 truncate rounded-lg border border-border px-3 py-1.5 text-xs font-bold md:block"
+                style={{
+                  backgroundColor: "var(--color-primary)",
+                  color: "var(--color-on-primary)",
+                }}
+                title={user.email}
+              >
                 {user.display_name || user.email}
               </span>
             )}

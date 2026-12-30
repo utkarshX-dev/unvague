@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Folder, Loader2, X, AlertTriangle, Upload } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Folder, Loader2, X, AlertTriangle, Upload, Sparkles, CheckCircle2, HelpCircle, FileCheck2 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { useBriefStore } from "@/stores/briefStore";
 import { useAuthStore } from "@/stores/authStore";
@@ -91,14 +91,13 @@ export default function NewBriefPage() {
       <main className="flex-1 max-w-6xl mx-auto w-full px-6 py-12 space-y-8">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest">
+            <div className="inline-flex items-center font-mono text-xs sm:text-sm font-bold uppercase tracking-widest">
               <span
-                className="px-2 py-0.5 border border-border"
+                className="px-3 py-1 border border-border"
                 style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
               >
-                01
+                Input Workspace
               </span>
-              <span className="text-muted">Input Workspace</span>
             </div>
             {projects.length > 0 && (
               <Link
@@ -130,113 +129,142 @@ export default function NewBriefPage() {
         ) : (
           <div className="grid lg:grid-cols-12 gap-6 items-start">
             {/* Left Input Card */}
-            <div className="lg:col-span-8 neo-card">
-              <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
-                <span className="font-mono text-xs font-bold uppercase tracking-wider">
-                  Client Request
-                </span>
-                <div className="flex items-center gap-2">
-                  <label className="neo-btn bg-surface px-3 py-1 text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
-                    <Upload className="w-3.5 h-3.5" />
-                    {uploadingPdf ? "Reading PDF..." : "Upload PDF"}
-                    <input type="file" accept=".pdf,application/pdf" onChange={handlePdfUpload} className="hidden" />
+            <div className="lg:col-span-8 rounded-2xl border border-border bg-surface p-6 space-y-5">
+              <div className="space-y-2">
+                <div>
+                  <label className="block text-sm font-bold text-foreground">
+                    Project name
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setText(SAMPLE_REQUEST);
-                      setError(null);
-                    }}
-                    className="neo-btn bg-surface px-3 py-1 text-xs font-bold inline-flex items-center gap-1"
-                  >
-                    Use sample request <ArrowUpRight className="w-3.5 h-3.5" />
-                  </button>
+                  <span className="text-xs text-muted">Optional</span>
                 </div>
+                <input
+                  type="text"
+                  value={projectName}
+                  onChange={(e) => setProjectName(e.target.value)}
+                  placeholder="e.g. Lumina E-Commerce"
+                  className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-2"
+                />
               </div>
 
-              <div className="p-5 space-y-4">
-                <div className="space-y-1.5">
-                  <label className="block font-mono text-[11px] font-bold uppercase tracking-wider text-muted">
-                    Project Name
-                  </label>
-                  <input
-                    type="text"
-                    value={projectName}
-                    onChange={(e) => setProjectName(e.target.value)}
-                    placeholder="e.g., Lumina Candle E-Commerce (leave blank to auto-name)"
-                    className="w-full border-2 border-border bg-surface px-3.5 py-2 text-sm focus:outline-none"
-                  />
-                </div>
-
+              <div className="space-y-2">
+                <label className="block text-sm font-bold text-foreground">
+                  Client request
+                </label>
                 <textarea
-                  rows={9}
+                  rows={6}
                   value={text}
                   onChange={(e) => {
                     setText(e.target.value);
                     setError(null);
                   }}
-                  placeholder="Example: I need a modern e-commerce website quickly. It should look professional and support online shopping..."
-                  className="w-full border-2 border-border bg-surface p-4 text-sm focus:outline-none resize-y"
+                  placeholder="Paste the original client message here..."
+                  className="w-full rounded-xl border border-border bg-background p-4 text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-2 resize-y"
                 />
-
-                <div className="flex items-center justify-between font-mono text-xs text-muted">
+                <div className="flex items-center justify-between text-xs text-muted">
                   <span>{text.length} characters</span>
                   <button
                     type="button"
                     onClick={() => setText("")}
-                    className="inline-flex items-center gap-1 font-bold text-foreground hover:underline"
+                    className="font-semibold text-muted hover:text-foreground transition-colors"
                   >
-                    <X className="w-3.5 h-3.5" /> Clear
+                    Clear
                   </button>
                 </div>
-
-                {error && (
-                  <div className="border-2 border-border bg-missing p-3 text-xs font-bold flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 shrink-0" />
-                    <span>{error}</span>
-                  </div>
-                )}
               </div>
 
-              <div className="px-5 py-4 border-t border-border flex flex-wrap items-center justify-between gap-4">
-                <span className="font-mono text-xs text-muted">
-                  Original wording is preserved.
-                </span>
+              {error && (
+                <div className="rounded-xl border border-border bg-missing p-3 text-xs font-bold flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <label className="block rounded-xl border border-dashed border-border bg-background/50 p-6 text-center cursor-pointer hover:bg-elevated/40 transition-colors">
+                <input type="file" accept=".pdf,application/pdf" onChange={handlePdfUpload} className="hidden" />
+                <div
+                  className="w-10 h-10 rounded-xl mx-auto mb-3 flex items-center justify-center bg-elevated border border-border"
+                  style={{ color: "var(--color-primary)" }}
+                >
+                  <Upload className="w-5 h-5" />
+                </div>
+                <div className="text-sm font-bold text-foreground">
+                  {uploadingPdf ? "Reading PDF..." : "Upload a client PDF"}
+                </div>
+                <div className="text-xs text-muted mt-1">
+                  Drag and drop a PDF, or browse files
+                </div>
+              </label>
+
+              <div>
                 <button
                   type="button"
-                  onClick={handleAnalyze}
-                  disabled={loading}
-                  className="neo-btn px-5 py-2.5 text-xs font-bold inline-flex items-center gap-2"
-                  style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
+                  onClick={() => {
+                    setText(SAMPLE_REQUEST);
+                    setError(null);
+                  }}
+                  className="text-xs font-bold inline-flex items-center gap-1 hover:underline"
+                  style={{ color: "var(--color-primary)" }}
                 >
-                  Analyze my request <ArrowRight className="w-4 h-4" />
+                  Try a sample request <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>
               </div>
-            </div>
 
-            {/* Right Info Card */}
-            <div className="lg:col-span-4 neo-card overflow-hidden">
-              <div
-                className="p-5 border-b-2 border-border space-y-1"
+              <button
+                type="button"
+                onClick={handleAnalyze}
+                disabled={loading}
+                className="w-full rounded-xl py-3.5 text-sm font-bold inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-95 disabled:opacity-50"
                 style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
               >
-                <div className="font-mono text-[10px] font-bold uppercase tracking-widest">
-                  After You Analyze
+                Analyze request <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Right Info Card: Brief Preview */}
+            <div className="lg:col-span-4 rounded-2xl border border-border bg-surface p-5 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-border">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4" style={{ color: "var(--color-primary)" }} />
+                  <span className="font-heading text-sm font-bold text-foreground">
+                    Brief preview
+                  </span>
                 </div>
-                <h2 className="font-heading text-xl font-black">What happens next?</h2>
+                <span className="px-2.5 py-0.5 rounded-full border border-border bg-elevated text-[11px] font-semibold text-muted">
+                  Example
+                </span>
               </div>
-              <div className="divide-y divide-border text-sm">
-                <div className="p-4 flex items-start gap-3">
-                  <span className="font-mono text-xs font-bold text-muted mt-0.5">01</span>
-                  <span className="font-medium">Identify explicitly stated requirements.</span>
+
+              <div className="space-y-3">
+                <div className="rounded-xl border border-border bg-background/60 p-4 space-y-1.5">
+                  <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>Confirmed requirements</span>
+                  </div>
+                  <div className="text-xs text-muted space-y-1 pl-6">
+                    <div>Modern e-commerce website</div>
+                    <div>Online shopping functionality</div>
+                  </div>
                 </div>
-                <div className="p-4 flex items-start gap-3">
-                  <span className="font-mono text-xs font-bold text-muted mt-0.5">02</span>
-                  <span className="font-medium">Highlight vague language and missing details.</span>
+
+                <div className="rounded-xl border border-border bg-background/60 p-4 space-y-1.5">
+                  <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+                    <HelpCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span>Needs clarification</span>
+                  </div>
+                  <div className="text-xs text-muted space-y-1 pl-6">
+                    <div>What does &ldquo;quickly&rdquo; mean?</div>
+                    <div>Which payment methods?</div>
+                  </div>
                 </div>
-                <div className="p-4 flex items-start gap-3">
-                  <span className="font-mono text-xs font-bold text-muted mt-0.5">03</span>
-                  <span className="font-medium">Create an editable draft brief.</span>
+
+                <div className="rounded-xl border border-border bg-background/60 p-4 space-y-1.5">
+                  <div className="flex items-center gap-2 text-sm font-bold text-foreground">
+                    <FileCheck2 className="w-4 h-4 text-muted shrink-0" />
+                    <span>Editable brief</span>
+                  </div>
+                  <div className="text-xs text-muted pl-6">
+                    Structured requirements and client questions.
+                  </div>
                 </div>
               </div>
             </div>
