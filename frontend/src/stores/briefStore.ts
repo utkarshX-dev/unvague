@@ -53,11 +53,26 @@ export interface BriefAnalysis {
   questions: ClientQuestion[];
 }
 
+export interface SavedProject {
+  id: string;
+  name: string;
+  originalRequest: string;
+  analysis: BriefAnalysis;
+  createdAt: string;
+  updatedAt: string;
+}
+
 interface BriefState {
   originalRequest: string;
   analysis: BriefAnalysis | null;
+  activeProjectId: string | null;
+  projects: SavedProject[];
   setOriginalRequest: (text: string) => void;
   setAnalysis: (analysis: BriefAnalysis | null) => void;
+  saveProject: (name: string, originalRequest: string, analysis: BriefAnalysis) => string;
+  loadProject: (id: string) => void;
+  renameProject: (id: string, name: string) => void;
+  deleteProject: (id: string) => void;
   toggleDeliverable: (id: string) => void;
   toggleQuestionResolved: (id: string) => void;
   updateQuestionText: (id: string, question: string) => void;
@@ -66,72 +81,159 @@ interface BriefState {
   resetAll: () => void;
 }
 
+const syncActiveProject = (state: BriefState, updatedAnalysis: BriefAnalysis): SavedProject[] => {
+  if (!state.activeProjectId) return state.projects;
+  const now = new Date().toISOString();
+  return state.projects.map((p) =>
+    p.id === state.activeProjectId
+      ? { ...p, analysis: updatedAnalysis, updatedAt: now }
+      : p
+  );
+};
+
 export const useBriefStore = create<BriefState>()(
   persist(
     (set) => ({
       originalRequest: "",
       analysis: null,
+      activeProjectId: null,
+      projects: [],
       setOriginalRequest: (originalRequest) => set({ originalRequest }),
       setAnalysis: (analysis) => set({ analysis }),
+      saveProject: (name, originalRequest, analysis) => {
+        const id = `proj_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const now = new Date().toISOString();
+        const projectName = name.trim() || analysis.project_title || "Untitled Project";
+        const normalizedAnalysis = { ...analysis, project_title: projectName };
+        const newProject: SavedProject = {
+          id,
+          name: projectName,
+          originalRequest,
+          analysis: normalizedAnalysis,
+          createdAt: now,
+          updatedAt: now,
+        };
+        set((state) => ({
+          originalRequest,
+          analysis: normalizedAnalysis,
+          activeProjectId: id,
+          projects: [newProject, ...state.projects],
+        }));
+        return id;
+      },
+      loadProject: (id) =>
+        set((state) => {
+          const found = state.projects.find((p) => p.id === id);
+          if (!found) return state;
+          return {
+            activeProjectId: found.id,
+            originalRequest: found.originalRequest,
+            analysis: found.analysis,
+          };
+        }),
+      renameProject: (id, name) =>
+        set((state) => {
+          const trimmed = name.trim();
+          if (!trimmed) return state;
+          const now = new Date().toISOString();
+          const projects = state.projects.map((p) =>
+            p.id === id
+              ? {
+                  ...p,
+                  name: trimmed,
+                  updatedAt: now,
+                  analysis: { ...p.analysis, project_title: trimmed },
+                }
+              : p
+          );
+          const analysis =
+            state.activeProjectId === id && state.analysis
+              ? { ...state.analysis, project_title: trimmed }
+              : state.analysis;
+          return { projects, analysis };
+        }),
+      deleteProject: (id) =>
+        set((state) => {
+          const projects = state.projects.filter((p) => p.id !== id);
+          if (state.activeProjectId === id) {
+            return {
+              projects,
+              activeProjectId: null,
+              originalRequest: "",
+              analysis: null,
+            };
+          }
+          return { projects };
+        }),
       toggleDeliverable: (id) =>
         set((state) => {
           if (!state.analysis) return state;
+          const updatedAnalysis = {
+            ...state.analysis,
+            deliverables: state.analysis.deliverables.map((d) =>
+              d.id === id ? { ...d, completed: !d.completed } : d
+            ),
+          };
           return {
-            analysis: {
-              ...state.analysis,
-              deliverables: state.analysis.deliverables.map((d) =>
-                d.id === id ? { ...d, completed: !d.completed } : d
-              ),
-            },
+            analysis: updatedAnalysis,
+            projects: syncActiveProject(state, updatedAnalysis),
           };
         }),
       toggleQuestionResolved: (id) =>
         set((state) => {
           if (!state.analysis) return state;
+          const updatedAnalysis = {
+            ...state.analysis,
+            questions: state.analysis.questions.map((q) =>
+              q.id === id ? { ...q, resolved: !q.resolved } : q
+            ),
+          };
           return {
-            analysis: {
-              ...state.analysis,
-              questions: state.analysis.questions.map((q) =>
-                q.id === id ? { ...q, resolved: !q.resolved } : q
-              ),
-            },
+            analysis: updatedAnalysis,
+            projects: syncActiveProject(state, updatedAnalysis),
           };
         }),
       updateQuestionText: (id, question) =>
         set((state) => {
           if (!state.analysis) return state;
+          const updatedAnalysis = {
+            ...state.analysis,
+            questions: state.analysis.questions.map((q) =>
+              q.id === id ? { ...q, question } : q
+            ),
+          };
           return {
-            analysis: {
-              ...state.analysis,
-              questions: state.analysis.questions.map((q) =>
-                q.id === id ? { ...q, question } : q
-              ),
-            },
+            analysis: updatedAnalysis,
+            projects: syncActiveProject(state, updatedAnalysis),
           };
         }),
       deleteQuestion: (id) =>
         set((state) => {
           if (!state.analysis) return state;
+          const updatedAnalysis = {
+            ...state.analysis,
+            questions: state.analysis.questions.filter((q) => q.id !== id),
+          };
           return {
-            analysis: {
-              ...state.analysis,
-              questions: state.analysis.questions.filter((q) => q.id !== id),
-            },
+            analysis: updatedAnalysis,
+            projects: syncActiveProject(state, updatedAnalysis),
           };
         }),
       updateConfirmed: (id, title, description) =>
         set((state) => {
           if (!state.analysis) return state;
+          const updatedAnalysis = {
+            ...state.analysis,
+            confirmed: state.analysis.confirmed.map((c) =>
+              c.id === id ? { ...c, title, description } : c
+            ),
+          };
           return {
-            analysis: {
-              ...state.analysis,
-              confirmed: state.analysis.confirmed.map((c) =>
-                c.id === id ? { ...c, title, description } : c
-              ),
-            },
+            analysis: updatedAnalysis,
+            projects: syncActiveProject(state, updatedAnalysis),
           };
         }),
-      resetAll: () => set({ originalRequest: "", analysis: null }),
+      resetAll: () => set({ originalRequest: "", analysis: null, activeProjectId: null }),
     }),
     { name: "unvague-brief-store" }
   )

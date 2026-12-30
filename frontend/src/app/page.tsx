@@ -4,6 +4,10 @@ import Link from "next/link";
 import { ArrowUpRight, ArrowDown } from "lucide-react";
 import { BriefHeader } from "@/components/BriefHeader";
 import { Footer } from "@/components/Footer";
+import { Spotlight } from "@/components/aceternity/Spotlight";
+import { BackgroundBeams } from "@/components/aceternity/BackgroundBeams";
+import { FlipWords } from "@/components/aceternity/FlipWords";
+import { TiltedCard } from "@/components/aceternity/TiltedCard";
 
 export default function LandingPage() {
   return (
@@ -11,7 +15,10 @@ export default function LandingPage() {
       <BriefHeader />
 
       {/* Hero Section */}
-      <section className="max-w-6xl mx-auto w-full px-6 py-16 md:py-24 grid lg:grid-cols-12 gap-12 items-center">
+      <section className="relative overflow-hidden">
+        <Spotlight />
+        <BackgroundBeams />
+        <div className="relative z-10 max-w-6xl mx-auto w-full px-6 py-16 md:py-24 grid lg:grid-cols-12 gap-12 items-center">
         <div className="lg:col-span-7 space-y-6">
           <div
             className="inline-block border-2 border-border px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-widest"
@@ -20,7 +27,8 @@ export default function LandingPage() {
             AI-Powered Project Brief Intelligence
           </div>
           <h1 className="font-heading text-5xl sm:text-7xl font-black tracking-tight leading-[0.95]">
-            Don&rsquo;t build on assumptions.
+            Don&rsquo;t build on{" "}
+            <FlipWords words={["assumptions.", "guesswork.", "vague briefs."]} />
           </h1>
           <p className="text-base sm:text-lg text-muted max-w-xl leading-relaxed">
             Turn a vague client message into a project brief you can actually work from. See
@@ -38,7 +46,7 @@ export default function LandingPage() {
         </div>
 
         {/* Scope Preview Card */}
-        <div className="lg:col-span-5 neo-card overflow-hidden">
+        <TiltedCard className="lg:col-span-5 neo-card overflow-hidden">
           <div
             className="px-4 py-2.5 border-b-2 border-border flex items-center justify-between font-mono text-[11px] font-bold uppercase"
             style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
@@ -88,6 +96,7 @@ export default function LandingPage() {
               </div>
             </div>
           </div>
+        </TiltedCard>
         </div>
       </section>
 

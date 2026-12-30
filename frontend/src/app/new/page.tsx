@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ArrowUpRight, Loader2, X, AlertTriangle } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ArrowUpRight, Folder, Loader2, X, AlertTriangle } from "lucide-react";
 import { BriefHeader } from "@/components/BriefHeader";
 import { useBriefStore } from "@/stores/briefStore";
 import { useAuthStore } from "@/stores/authStore";
@@ -14,7 +15,8 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v
 export default function NewBriefPage() {
   const router = useRouter();
   const { user } = useAuthStore();
-  const { originalRequest, setOriginalRequest, setAnalysis } = useBriefStore();
+  const { originalRequest, projects, setOriginalRequest, saveProject } = useBriefStore();
+  const [projectName, setProjectName] = useState("");
   const [text, setText] = useState(originalRequest || "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export default function NewBriefPage() {
       }
 
       const data = await res.json();
-      setAnalysis(data);
+      saveProject(projectName, trimmed, data);
       router.push("/analysis");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to analyze request.");
@@ -66,14 +68,25 @@ export default function NewBriefPage() {
 
       <main className="flex-1 max-w-6xl mx-auto w-full px-6 py-12 space-y-8">
         <div className="space-y-3">
-          <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest">
-            <span
-              className="px-2 py-0.5 border border-border"
-              style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
-            >
-              01
-            </span>
-            <span className="text-muted">Input Workspace</span>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="inline-flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-widest">
+              <span
+                className="px-2 py-0.5 border border-border"
+                style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
+              >
+                01
+              </span>
+              <span className="text-muted">Input Workspace</span>
+            </div>
+            {projects.length > 0 && (
+              <Link
+                href="/projects"
+                className="neo-btn bg-surface px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5"
+              >
+                <Folder className="w-3.5 h-3.5" />
+                Previous Projects ({projects.length})
+              </Link>
+            )}
           </div>
           <h1 className="font-heading text-4xl sm:text-5xl font-black tracking-tight">
             Let&rsquo;s make this brief-ready.
@@ -113,7 +126,20 @@ export default function NewBriefPage() {
                 </button>
               </div>
 
-              <div className="p-5 space-y-3">
+              <div className="p-5 space-y-4">
+                <div className="space-y-1.5">
+                  <label className="block font-mono text-[11px] font-bold uppercase tracking-wider text-muted">
+                    Project Name
+                  </label>
+                  <input
+                    type="text"
+                    value={projectName}
+                    onChange={(e) => setProjectName(e.target.value)}
+                    placeholder="e.g., Lumina Candle E-Commerce (leave blank to auto-name)"
+                    className="w-full border-2 border-border bg-surface px-3.5 py-2 text-sm focus:outline-none"
+                  />
+                </div>
+
                 <textarea
                   rows={9}
                   value={text}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
-import { ArrowUpRight, LogOut } from "lucide-react";
+import { ArrowUpRight, Folder, LogOut } from "lucide-react";
 import { ThemeSelector } from "./ThemeSelector";
 import { UnvagueLogo } from "./UnvagueLogo";
 import { useAuthStore } from "@/stores/authStore";
@@ -35,6 +35,13 @@ export function BriefHeader() {
         <ThemeSelector />
         {user ? (
           <>
+            <Link
+              href="/projects"
+              className="neo-btn bg-surface px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              <Folder className="w-3.5 h-3.5" />
+              <span>Projects</span>
+            </Link>
             <Link
               href="/new"
               className="neo-btn bg-surface px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5"
