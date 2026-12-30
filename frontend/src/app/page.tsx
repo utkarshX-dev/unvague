@@ -25,7 +25,7 @@ export default function LandingPage() {
             className="inline-block border-2 border-border px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-widest"
             style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
           >
-            AI-Powered Project Brief Intelligence
+            Clarity Before the Build
           </div>
           <h1 className="font-heading text-5xl sm:text-7xl font-black tracking-tight leading-[0.95]">
             Don&rsquo;t build on{" "}
