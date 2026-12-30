@@ -39,12 +39,6 @@ export function BriefHeader() {
               <Folder className="w-3.5 h-3.5" />
               <span>Projects</span>
             </Link>
-            <Link
-              href="/new"
-              className="neo-btn bg-surface px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5"
-            >
-              New brief <ArrowUpRight className="w-3.5 h-3.5" />
-            </Link>
             <button
               type="button"
               onClick={handleLogout}

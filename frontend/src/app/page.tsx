@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowUpRight, ArrowDown } from "lucide-react";
+import { motion } from "framer-motion";
 import { BriefHeader } from "@/components/BriefHeader";
 import { Footer } from "@/components/Footer";
 import { Spotlight } from "@/components/aceternity/Spotlight";
@@ -101,7 +102,7 @@ export default function LandingPage() {
       </section>
 
       {/* Dark Ticker Bar */}
-      <div className="bg-foreground text-surface py-3.5 px-6 border-y-2 border-border">
+      <div className="bg-[#111211] text-[#F5F5F5] py-3.5 px-6 border-y-2 border-border">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 font-mono text-[11px] font-bold uppercase tracking-widest">
           <span>01 Original Wording Preserved</span>
           <span>02 Findings Backed By Evidence</span>
@@ -110,7 +111,13 @@ export default function LandingPage() {
       </div>
 
       {/* 01 / How It Works */}
-      <section className="max-w-6xl mx-auto w-full px-6 py-20 space-y-10">
+      <motion.section
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.45 }}
+        className="max-w-6xl mx-auto w-full px-6 py-20 space-y-10"
+      >
         <div className="space-y-2">
           <div className="font-mono text-xs font-bold uppercase tracking-widest text-muted">
             01 / How It Works
@@ -151,18 +158,19 @@ export default function LandingPage() {
           <div className="neo-card p-6 space-y-4">
             <div className="flex items-center justify-between">
               <span className="font-heading text-3xl font-black">03</span>
-              <span className="font-mono text-[11px] font-bold uppercase text-muted">Draft</span>
+              <span className="font-mono text-[11px] font-bold uppercase text-muted">Progressive</span>
             </div>
-            <h3 className="font-heading text-xl font-bold">Make the brief yours</h3>
+            <h3 className="font-heading text-xl font-bold">Update as you learn</h3>
             <p className="text-sm text-muted leading-relaxed">
-              Edit the draft and use the deliverables checklist to agree on what&rsquo;s in scope.
+              Paste follow-up client answers to progressively resolve unclear or missing items into
+              confirmed scope, then export your PDF.
             </p>
           </div>
         </div>
-      </section>
+      </motion.section>
 
       {/* 02 / Source-Based Analysis (Dark Section) */}
-      <section className="bg-foreground text-surface py-20 px-6 border-y-2 border-border">
+      <section className="bg-[#111211] text-[#F5F5F5] py-20 px-6 border-y-2 border-border">
         <div className="max-w-6xl mx-auto grid lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-4">
             <div
@@ -211,8 +219,68 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* 03 / Core Capabilities */}
+      <motion.section
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.45 }}
+        className="max-w-6xl mx-auto w-full px-6 py-20 space-y-10"
+      >
+        <div className="space-y-2">
+          <div className="font-mono text-xs font-bold uppercase tracking-widest text-muted">
+            03 / Core Capabilities
+          </div>
+          <h2 className="font-heading text-4xl font-black tracking-tight">
+            Built for clarity before code.
+          </h2>
+        </div>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {[
+            {
+              tag: "EVIDENCE",
+              title: "Source-Backed",
+              desc: "Every confirmed requirement links directly to an exact quote from the client.",
+            },
+            {
+              tag: "PROGRESSIVE",
+              title: "Live Revisions",
+              desc: "Paste follow-up answers anytime to resolve unclear and missing decisions.",
+            },
+            {
+              tag: "DOCUMENTS",
+              title: "PDF & Markdown",
+              desc: "Upload client PDFs as input and export branded, watermarked briefs.",
+            },
+            {
+              tag: "QUESTIONS",
+              title: "Client-Ready",
+              desc: "Prioritized clarification questions ranked by scope, cost, and delivery impact.",
+            },
+          ].map((item) => (
+            <div key={item.tag} className="neo-card p-5 space-y-3">
+              <span
+                className="inline-block px-2 py-0.5 border border-border font-mono text-[10px] font-bold uppercase"
+                style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
+              >
+                {item.tag}
+              </span>
+              <h3 className="font-heading text-lg font-black">{item.title}</h3>
+              <p className="text-xs text-muted leading-relaxed">{item.desc}</p>
+            </div>
+          ))}
+        </div>
+      </motion.section>
+
       {/* Final CTA Banner */}
-      <section className="max-w-6xl mx-auto w-full px-6 py-16">
+      <motion.section
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.2 }}
+        transition={{ duration: 0.45 }}
+        className="max-w-6xl mx-auto w-full px-6 py-16"
+      >
         <div
           className="neo-card p-8 sm:p-10 flex flex-wrap items-center justify-between gap-6"
           style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
@@ -230,12 +298,12 @@ export default function LandingPage() {
           </div>
           <Link
             href="/new"
-            className="neo-btn bg-foreground text-surface px-6 py-3.5 text-sm font-bold inline-flex items-center gap-2"
+            className="neo-btn bg-[#111211] text-[#F5F5F5] px-6 py-3.5 text-sm font-bold inline-flex items-center gap-2"
           >
             Start a brief <ArrowUpRight className="w-4 h-4" />
           </Link>
         </div>
-      </section>
+      </motion.section>
 
       <Footer />
     </div>

@@ -33,6 +33,12 @@ h1, h2, h3, h4, .font-heading {
   background-color: var(--color-surface);
   border: 1.5px solid var(--color-border);
   box-shadow: 3px 3px 0px var(--color-border);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.neo-card-sm:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px var(--color-border);
 }
 
 .neo-btn {

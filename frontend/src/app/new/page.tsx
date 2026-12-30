@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Folder, Loader2, X, AlertTriangle } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Folder, Loader2, X, AlertTriangle, Upload } from "lucide-react";
 import { BriefHeader } from "@/components/BriefHeader";
 import { useBriefStore } from "@/stores/briefStore";
 import { useAuthStore } from "@/stores/authStore";
@@ -19,7 +19,30 @@ export default function NewBriefPage() {
   const [projectName, setProjectName] = useState("");
   const [text, setText] = useState(originalRequest || "");
   const [loading, setLoading] = useState(false);
+  const [uploadingPdf, setUploadingPdf] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handlePdfUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingPdf(true);
+    setError(null);
+    const form = new FormData();
+    form.append("file", file);
+    try {
+      const res = await fetch(`${API_BASE}/brief/extract-pdf`, { method: "POST", body: form });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err?.detail || "Failed to extract PDF.");
+      }
+      const data = await res.json();
+      setText(data.text);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "PDF upload failed.");
+    } finally {
+      setUploadingPdf(false);
+    }
+  };
 
   useEffect(() => {
     if (!user) {
@@ -102,8 +125,7 @@ export default function NewBriefPage() {
             <Loader2 className="w-8 h-8 animate-spin mx-auto" />
             <h2 className="font-heading text-2xl font-black">Reading between the lines.</h2>
             <p className="text-sm text-muted max-w-md mx-auto">
-              We&rsquo;re separating explicit requirements from assumptions and unanswered decisions
-              using Groq AI.
+              We&rsquo;re separating explicit requirements from assumptions and unanswered decisions.
             </p>
           </div>
         ) : (
@@ -114,16 +136,23 @@ export default function NewBriefPage() {
                 <span className="font-mono text-xs font-bold uppercase tracking-wider">
                   Client Request
                 </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setText(SAMPLE_REQUEST);
-                    setError(null);
-                  }}
-                  className="neo-btn bg-surface px-3 py-1 text-xs font-bold inline-flex items-center gap-1"
-                >
-                  Use sample request <ArrowUpRight className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <label className="neo-btn bg-surface px-3 py-1 text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" />
+                    {uploadingPdf ? "Reading PDF..." : "Upload PDF"}
+                    <input type="file" accept=".pdf,application/pdf" onChange={handlePdfUpload} className="hidden" />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setText(SAMPLE_REQUEST);
+                      setError(null);
+                    }}
+                    className="neo-btn bg-surface px-3 py-1 text-xs font-bold inline-flex items-center gap-1"
+                  >
+                    Use sample request <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
 
               <div className="p-5 space-y-4">

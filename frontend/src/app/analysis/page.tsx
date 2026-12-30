@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   CheckSquare,
   Square,
+  Download,
 } from "lucide-react";
 import { BriefHeader } from "@/components/BriefHeader";
 import { useBriefStore } from "@/stores/briefStore";
@@ -50,6 +51,37 @@ export default function AnalysisDashboardPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDesc, setEditDesc] = useState("");
+  const [followUpText, setFollowUpText] = useState("");
+  const [updating, setUpdating] = useState(false);
+  const [revision, setRevision] = useState(1);
+  const [updateBanner, setUpdateBanner] = useState<string | null>(null);
+  const { setOriginalRequest, setAnalysis } = useBriefStore();
+
+  const handleProgressiveUpdate = async () => {
+    if (!followUpText.trim() || !analysis) return;
+    setUpdating(true);
+    setUpdateBanner(null);
+    const combined = `${originalRequest}\n\n[Follow-up Info]:\n${followUpText.trim()}`;
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1"}/brief/analyze`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ request_text: combined, previous_analysis: analysis }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setOriginalRequest(combined);
+        setAnalysis(data);
+        setFollowUpText("");
+        setRevision((r) => r + 1);
+        setUpdateBanner(
+          `Brief progressively updated — Confirmed: ${data.confirmed.length} • Unclear: ${data.unclear.length} • Missing: ${data.missing.length}`
+        );
+      }
+    } finally {
+      setUpdating(false);
+    }
+  };
 
   if (!analysis) {
     return (
@@ -81,17 +113,27 @@ export default function AnalysisDashboardPage() {
   };
 
   const buildBriefMarkdown = () => {
-    return [
+    const sections = [
       `# ${analysis.project_title}`,
       `\n## Project Overview\n${analysis.project_overview}`,
-      `\n## Confirmed Requirements\n` +
+      `\n## Confirmed Requirements (${analysis.confirmed.length})\n` +
         analysis.confirmed.map((c) => `- **${c.title}**: ${c.description}`).join("\n"),
-      `\n## Deliverables\n` +
-        analysis.deliverables.map((d) => `- [${d.completed ? "x" : " "}] ${d.title}: ${d.description}`).join("\n"),
-      `\n## Pending Decisions (To Be Confirmed)\n` +
-        analysis.missing.map((m) => `- **${m.title}**: To be confirmed (${m.reason})`).join("\n"),
-      `\n---\n*Draft project scope document. Unresolved details require client confirmation before development begins.*`,
-    ].join("\n");
+      `\n## Deliverables (${analysis.deliverables.length})\n` +
+        analysis.deliverables.map((d) => `- [${d.completed ? "x" : " "}] **${d.title}**: ${d.description}`).join("\n"),
+    ];
+
+    if (analysis.missing.length > 0) {
+      sections.push(
+        `\n## Pending Decisions (${analysis.missing.length} To Be Confirmed)\n` +
+          analysis.missing.map((m) => `- **${m.title}**: To be confirmed (${m.reason})`).join("\n")
+      );
+    }
+
+    sections.push(
+      `\n---\n*Draft project scope document. Unresolved details require client confirmation before development begins.*`
+    );
+
+    return sections.join("\n");
   };
 
   const renderHighlightedOriginal = () => {
@@ -162,34 +204,53 @@ export default function AnalysisDashboardPage() {
         {/* Central Analysis Area */}
         <main className="lg:col-span-7 space-y-6">
           <div className="space-y-2">
-            <div className="font-mono text-[11px] font-bold uppercase tracking-widest text-muted">
-              Your request has been analyzed.
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-muted">
+                Your request has been analyzed.
+              </span>
+              <span
+                className="px-2 py-0.5 border border-border font-mono text-[10px] font-bold uppercase"
+                style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
+              >
+                Progressive v{revision}
+              </span>
             </div>
             <h1 className="font-heading text-3xl font-black tracking-tight">
               {analysis.project_title}
             </h1>
             <p className="text-sm text-muted">{analysis.project_overview}</p>
+            {updateBanner && (
+              <div className="border-2 border-border bg-confirmed px-3 py-2 font-mono text-xs font-bold">
+                {updateBanner}
+              </div>
+            )}
           </div>
 
           {/* 3 Clickable Summary Cards */}
           <div className="grid grid-cols-3 gap-4">
             <button
               onClick={() => setSection("confirmed")}
-              className="neo-card-sm p-4 text-left bg-confirmed hover:opacity-90"
+              className={`neo-card-sm p-4 text-left bg-confirmed hover:opacity-90 ${
+                section === "confirmed" ? "ring-2 ring-foreground" : ""
+              }`}
             >
               <div className="font-mono text-[10px] font-bold uppercase">Confirmed</div>
               <div className="font-heading text-3xl font-black">{analysis.confirmed.length}</div>
             </button>
             <button
               onClick={() => setSection("unclear")}
-              className="neo-card-sm p-4 text-left bg-unclear hover:opacity-90"
+              className={`neo-card-sm p-4 text-left bg-unclear hover:opacity-90 ${
+                section === "unclear" ? "ring-2 ring-foreground" : ""
+              }`}
             >
               <div className="font-mono text-[10px] font-bold uppercase">Unclear</div>
               <div className="font-heading text-3xl font-black">{analysis.unclear.length}</div>
             </button>
             <button
               onClick={() => setSection("missing")}
-              className="neo-card-sm p-4 text-left bg-missing hover:opacity-90"
+              className={`neo-card-sm p-4 text-left bg-missing hover:opacity-90 ${
+                section === "missing" ? "ring-2 ring-foreground" : ""
+              }`}
             >
               <div className="font-mono text-[10px] font-bold uppercase">Missing</div>
               <div className="font-heading text-3xl font-black">{analysis.missing.length}</div>
@@ -396,18 +457,119 @@ export default function AnalysisDashboardPage() {
                 <h2 className="font-heading text-lg font-black uppercase">
                   {section === "editor" ? "Structured Brief Draft" : "Final Review & Export"}
                 </h2>
-                <button
-                  onClick={() => copyText("brief", buildBriefMarkdown())}
-                  className="neo-btn px-4 py-1.5 text-xs font-bold inline-flex items-center gap-1.5"
-                  style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
-                >
-                  {copiedId === "brief" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  Copy Complete Brief
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={async () => {
+                      const res = await fetch(
+                        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1"}/brief/export-pdf`,
+                        {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({
+                            title: analysis.project_title,
+                            markdown_content: buildBriefMarkdown(),
+                          }),
+                        }
+                      );
+                      if (res.ok) {
+                        const blob = await res.blob();
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = "unvague-brief.pdf";
+                        a.click();
+                        URL.revokeObjectURL(url);
+                      }
+                    }}
+                    className="neo-btn bg-surface px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" /> Export PDF
+                  </button>
+                  <button
+                    onClick={() => copyText("brief", buildBriefMarkdown())}
+                    className="neo-btn px-4 py-1.5 text-xs font-bold inline-flex items-center gap-1.5"
+                    style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
+                  >
+                    {copiedId === "brief" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    Copy Complete Brief
+                  </button>
+                </div>
               </div>
-              <pre className="text-xs font-mono whitespace-pre-wrap bg-background p-4 border border-border max-h-[500px] overflow-y-auto">
-                {buildBriefMarkdown()}
-              </pre>
+              <div className="bg-background p-6 border border-border max-h-[600px] overflow-y-auto space-y-6">
+                <div className="border-b-2 border-border pb-4 space-y-2">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted">
+                    UNVAGUE &bull; PROJECT BRIEF
+                  </div>
+                  <h3 className="font-heading text-2xl font-black tracking-tight">
+                    {analysis.project_title}
+                  </h3>
+                  <p className="text-sm text-muted leading-relaxed">{analysis.project_overview}</p>
+                </div>
+
+                <div className="space-y-3">
+                  <h4 className="font-heading text-sm font-black uppercase tracking-wider">
+                    Confirmed Requirements ({analysis.confirmed.length})
+                  </h4>
+                  <ul className="space-y-2">
+                    {analysis.confirmed.map((c) => (
+                      <li key={c.id} className="text-xs leading-relaxed flex items-start gap-2">
+                        <span
+                          className="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0"
+                          style={{ backgroundColor: "var(--color-primary)" }}
+                        />
+                        <span>
+                          <strong className="font-bold">{c.title}:</strong> {c.description}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="space-y-3">
+                  <h4 className="font-heading text-sm font-black uppercase tracking-wider">
+                    Deliverables ({analysis.deliverables.length})
+                  </h4>
+                  <ul className="space-y-2">
+                    {analysis.deliverables.map((d) => (
+                      <li key={d.id} className="text-xs leading-relaxed flex items-start gap-2">
+                        {d.completed ? (
+                          <CheckSquare className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        ) : (
+                          <Square className="w-3.5 h-3.5 shrink-0 mt-0.5 text-muted" />
+                        )}
+                        <span className={d.completed ? "line-through text-muted" : ""}>
+                          <strong className="font-bold">{d.title}:</strong> {d.description}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {analysis.missing.length > 0 && (
+                  <div className="space-y-3">
+                    <h4 className="font-heading text-sm font-black uppercase tracking-wider">
+                      Pending Decisions (To Be Confirmed)
+                    </h4>
+                    <ul className="space-y-2">
+                      {analysis.missing.map((m) => (
+                        <li key={m.id} className="text-xs leading-relaxed flex items-start gap-2">
+                          <span className="px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase border border-border bg-missing shrink-0">
+                            TBC
+                          </span>
+                          <span>
+                            <strong className="font-bold">{m.title}:</strong> {m.reason}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div className="border-t border-border pt-4 text-[11px] italic text-muted">
+                  Draft project scope document. Unresolved details require client confirmation before
+                  development begins.
+                </div>
+              </div>
             </section>
           )}
         </main>
@@ -427,7 +589,28 @@ export default function AnalysisDashboardPage() {
               </button>
             )}
           </div>
-          <div className="max-h-[70vh] overflow-y-auto">{renderHighlightedOriginal()}</div>
+          <div className="max-h-[45vh] overflow-y-auto">{renderHighlightedOriginal()}</div>
+          <div className="border-t border-border pt-3 space-y-2">
+            <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted block">
+              Add Follow-Up Info (Progressive Update)
+            </label>
+            <textarea
+              rows={3}
+              value={followUpText}
+              onChange={(e) => setFollowUpText(e.target.value)}
+              placeholder="Paste new client answers or details..."
+              className="w-full border border-border bg-background p-2 text-xs focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={handleProgressiveUpdate}
+              disabled={updating || !followUpText.trim()}
+              className="w-full neo-btn py-1.5 text-xs font-bold disabled:opacity-50"
+              style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
+            >
+              {updating ? "Updating Brief..." : "Update Brief"}
+            </button>
+          </div>
         </aside>
       </div>
     </div>

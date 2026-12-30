@@ -11,7 +11,7 @@ export function Footer() {
         loop
         muted
         playsInline
-        className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
+        className="absolute inset-0 w-full h-full object-cover opacity-10 grayscale pointer-events-none"
         aria-hidden="true"
       >
         <source src="/footer-bg.mp4" type="video/mp4" />

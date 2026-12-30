@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, Check } from "lucide-react";
+import { SwatchBook, Check } from "lucide-react";
 import { THEMES, ThemeId, useThemeStore } from "@/stores/themeStore";
 
 export function ThemeSelector() {
@@ -68,22 +68,21 @@ export function ThemeSelector() {
   };
 
   return (
-    <div ref={containerRef} className="relative">
+    <div
+      ref={containerRef}
+      className="relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="neo-btn bg-surface px-3 py-1.5 text-xs font-bold inline-flex items-center gap-2"
+        className="neo-btn bg-surface p-2 inline-flex items-center justify-center rounded-md"
         aria-expanded={open}
-        aria-label="Select theme"
+        aria-label={`Theme: ${currentTheme.name}`}
+        title={`Theme: ${currentTheme.name}`}
       >
-        <span
-          className="w-3.5 h-3.5 rounded-full border border-border shrink-0"
-          style={{ backgroundColor: currentTheme.color }}
-        />
-        <span className="hidden sm:inline font-mono text-[11px] uppercase tracking-wider">
-          {currentTheme.name}
-        </span>
-        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
+        <SwatchBook className="w-4 h-4" style={{ color: currentTheme.color }} />
       </button>
 
       <AnimatePresence>
@@ -93,33 +92,35 @@ export function ThemeSelector() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 4, scale: 0.96 }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 mt-2 w-48 neo-card p-1.5 z-50 space-y-1"
+            className="absolute right-0 pt-2 z-50"
           >
-            <div className="px-2.5 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-muted border-b border-border">
-              Select Theme
+            <div className="neo-card w-52 p-2 space-y-1">
+              <div className="px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-widest text-muted border-b border-border">
+                Theme Palette
+              </div>
+              {THEMES.map((t) => {
+                const active = t.id === theme;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={(e) => handleSelectTheme(t.id, e)}
+                    className={`w-full px-2.5 py-2 text-xs font-bold flex items-center justify-between transition-colors ${
+                      active ? "bg-elevated" : "hover:bg-elevated/60"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <span
+                        className="w-3.5 h-3.5 rounded-full border border-border shrink-0"
+                        style={{ backgroundColor: t.color }}
+                      />
+                      <span>{t.name}</span>
+                    </span>
+                    {active && <Check className="w-3.5 h-3.5" />}
+                  </button>
+                );
+              })}
             </div>
-            {THEMES.map((t) => {
-              const active = t.id === theme;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={(e) => handleSelectTheme(t.id, e)}
-                  className={`w-full px-2.5 py-2 text-xs font-bold flex items-center justify-between transition-colors ${
-                    active ? "bg-elevated" : "hover:bg-elevated/60"
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <span
-                      className="w-3.5 h-3.5 rounded-full border border-border shrink-0"
-                      style={{ backgroundColor: t.color }}
-                    />
-                    <span>{t.name}</span>
-                  </span>
-                  {active && <Check className="w-3.5 h-3.5" />}
-                </button>
-              );
-            })}
           </motion.div>
         )}
       </AnimatePresence>

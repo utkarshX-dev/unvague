@@ -73,6 +73,8 @@ class GroqService:
             )
         content = completion.choices[0].message.content or "{}"
         parsed = self._extract_json(content)
+        if isinstance(parsed, list) and len(parsed) > 0 and isinstance(parsed[0], dict):
+            parsed = parsed[0]
         if isinstance(parsed, dict) and response_model.__name__ in parsed and len(parsed) == 1:
             parsed = parsed[response_model.__name__]
         return response_model.model_validate(parsed)
