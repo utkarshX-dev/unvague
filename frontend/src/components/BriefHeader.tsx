@@ -29,9 +29,6 @@ export function BriefHeader() {
       </Link>
 
       <div className="flex items-center gap-3 sm:gap-4">
-        <span className="hidden md:inline font-mono text-[11px] font-bold uppercase tracking-widest text-muted">
-          AI Project Scoping
-        </span>
         <ThemeSelector />
         {user ? (
           <>
