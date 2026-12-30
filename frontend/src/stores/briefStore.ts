@@ -7,6 +7,7 @@ export interface ConfirmedFinding {
   description: string;
   evidence: string;
   category: string;
+  edited?: boolean;
 }
 
 export interface UnclearFinding {
@@ -16,6 +17,7 @@ export interface UnclearFinding {
   explanation: string;
   evidence: string;
   clarification_needed: string;
+  edited?: boolean;
 }
 
 export interface MissingDecision {
@@ -24,6 +26,7 @@ export interface MissingDecision {
   category: string;
   reason: string;
   clarification_needed: string;
+  edited?: boolean;
 }
 
 export interface DeliverableItem {
@@ -32,6 +35,7 @@ export interface DeliverableItem {
   description: string;
   source_status: string;
   completed?: boolean;
+  edited?: boolean;
 }
 
 export interface ClientQuestion {
@@ -41,6 +45,7 @@ export interface ClientQuestion {
   reason: string;
   related_finding_id: string;
   resolved?: boolean;
+  edited?: boolean;
 }
 
 export interface BriefAnalysis {
@@ -78,6 +83,10 @@ interface BriefState {
   updateQuestionText: (id: string, question: string) => void;
   deleteQuestion: (id: string) => void;
   updateConfirmed: (id: string, title: string, description: string) => void;
+  updateUnclear: (id: string, phrase: string, explanation: string, clarificationNeeded: string) => void;
+  updateMissing: (id: string, title: string, reason: string, clarificationNeeded: string) => void;
+  updateDeliverable: (id: string, title: string, description: string) => void;
+  updateQuestion: (id: string, question: string, reason: string) => void;
   resetAll: () => void;
 }
 
@@ -199,7 +208,7 @@ export const useBriefStore = create<BriefState>()(
           const updatedAnalysis = {
             ...state.analysis,
             questions: state.analysis.questions.map((q) =>
-              q.id === id ? { ...q, question } : q
+              q.id === id ? { ...q, question, edited: true } : q
             ),
           };
           return {
@@ -225,7 +234,67 @@ export const useBriefStore = create<BriefState>()(
           const updatedAnalysis = {
             ...state.analysis,
             confirmed: state.analysis.confirmed.map((c) =>
-              c.id === id ? { ...c, title, description } : c
+              c.id === id ? { ...c, title, description, edited: true } : c
+            ),
+          };
+          return {
+            analysis: updatedAnalysis,
+            projects: syncActiveProject(state, updatedAnalysis),
+          };
+        }),
+      updateUnclear: (id, phrase, explanation, clarification_needed) =>
+        set((state) => {
+          if (!state.analysis) return state;
+          const updatedAnalysis = {
+            ...state.analysis,
+            unclear: state.analysis.unclear.map((item) =>
+              item.id === id
+                ? { ...item, title: phrase, phrase, explanation, clarification_needed, edited: true }
+                : item
+            ),
+          };
+          return {
+            analysis: updatedAnalysis,
+            projects: syncActiveProject(state, updatedAnalysis),
+          };
+        }),
+      updateMissing: (id, title, reason, clarification_needed) =>
+        set((state) => {
+          if (!state.analysis) return state;
+          const updatedAnalysis = {
+            ...state.analysis,
+            missing: state.analysis.missing.map((item) =>
+              item.id === id
+                ? { ...item, title, reason, clarification_needed, edited: true }
+                : item
+            ),
+          };
+          return {
+            analysis: updatedAnalysis,
+            projects: syncActiveProject(state, updatedAnalysis),
+          };
+        }),
+      updateDeliverable: (id, title, description) =>
+        set((state) => {
+          if (!state.analysis) return state;
+          const updatedAnalysis = {
+            ...state.analysis,
+            deliverables: state.analysis.deliverables.map((item) =>
+              item.id === id ? { ...item, title, description, edited: true } : item
+            ),
+          };
+          return {
+            analysis: updatedAnalysis,
+            projects: syncActiveProject(state, updatedAnalysis),
+          };
+        }),
+      updateQuestion: (id, question, reason) =>
+        set((state) => {
+          if (!state.analysis) return state;
+          const updatedAnalysis = {
+            ...state.analysis,
+            questions: state.analysis.questions.map((item) =>
+              item.id === id ? { ...item, question, reason, edited: true } : item
             ),
           };
           return {

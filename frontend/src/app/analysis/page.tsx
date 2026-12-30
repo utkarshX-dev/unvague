@@ -13,7 +13,7 @@ import {
   Square,
   Download,
 } from "lucide-react";
-import { BriefHeader } from "@/components/BriefHeader";
+import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { useBriefStore } from "@/stores/briefStore";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -27,6 +27,9 @@ type SectionId =
   | "editor"
   | "review";
 
+type EditingItem =
+  | { kind: "confirmed" | "unclear" | "missing" | "deliverable" | "question"; id: string };
+
 export default function AnalysisDashboardPage() {
   const router = useRouter();
   const { user } = useAuthStore();
@@ -37,6 +40,10 @@ export default function AnalysisDashboardPage() {
     toggleQuestionResolved,
     deleteQuestion,
     updateConfirmed,
+    updateUnclear,
+    updateMissing,
+    updateDeliverable,
+    updateQuestion,
   } = useBriefStore();
 
   useEffect(() => {
@@ -48,14 +55,111 @@ export default function AnalysisDashboardPage() {
   const [section, setSection] = useState<SectionId>("overview");
   const [highlightedQuote, setHighlightedQuote] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingItem, setEditingItem] = useState<EditingItem | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDesc, setEditDesc] = useState("");
+  const [editExtra, setEditExtra] = useState("");
   const [followUpText, setFollowUpText] = useState("");
   const [updating, setUpdating] = useState(false);
   const [revision, setRevision] = useState(1);
   const [updateBanner, setUpdateBanner] = useState<string | null>(null);
   const { setOriginalRequest, setAnalysis } = useBriefStore();
+
+  const beginEdit = (
+    item: EditingItem,
+    title: string,
+    description: string,
+    extra = ""
+  ) => {
+    setEditingItem(item);
+    setEditTitle(title);
+    setEditDesc(description);
+    setEditExtra(extra);
+  };
+
+  const saveEdit = () => {
+    if (!editingItem) return;
+    switch (editingItem.kind) {
+      case "confirmed":
+        updateConfirmed(editingItem.id, editTitle, editDesc);
+        break;
+      case "unclear":
+        updateUnclear(editingItem.id, editTitle, editDesc, editExtra);
+        break;
+      case "missing":
+        updateMissing(editingItem.id, editTitle, editDesc, editExtra);
+        break;
+      case "deliverable":
+        updateDeliverable(editingItem.id, editTitle, editDesc);
+        break;
+      case "question":
+        updateQuestion(editingItem.id, editTitle, editDesc);
+        break;
+    }
+    setEditingItem(null);
+  };
+
+  const renderEditForm = () => {
+    if (!editingItem) return null;
+    const labels = {
+      confirmed: ["Requirement title", "Description", null],
+      unclear: ["Source phrase", "Why it is unclear", "Question to ask"],
+      missing: ["Missing decision", "Why it matters", "Question to ask"],
+      deliverable: ["Deliverable", "Description", null],
+      question: ["Client question", "Why it matters", null],
+    }[editingItem.kind];
+    const extraLabel = editingItem.kind === "question" ? null : labels[2];
+
+    return (
+      <div className="space-y-2 rounded-lg border border-border bg-background p-3" onClick={(e) => e.stopPropagation()}>
+        <label className="block space-y-1 text-xs font-bold">
+          <span className="text-muted">{labels[0]}</span>
+          <input
+            value={editTitle}
+            onChange={(e) => setEditTitle(e.target.value)}
+            className="w-full border border-border bg-surface px-2.5 py-2 text-sm"
+          />
+        </label>
+        <label className="block space-y-1 text-xs font-bold">
+          <span className="text-muted">{labels[1]}</span>
+          <textarea
+            value={editDesc}
+            onChange={(e) => setEditDesc(e.target.value)}
+            rows={2}
+            className="w-full border border-border bg-surface px-2.5 py-2 text-sm"
+          />
+        </label>
+        {extraLabel && (
+          <label className="block space-y-1 text-xs font-bold">
+            <span className="text-muted">{extraLabel}</span>
+            <textarea
+              value={editExtra}
+              onChange={(e) => setEditExtra(e.target.value)}
+              rows={2}
+              className="w-full border border-border bg-surface px-2.5 py-2 text-sm"
+            />
+          </label>
+        )}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={saveEdit}
+            className="neo-btn px-3 py-1.5 text-xs font-bold"
+            style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
+          >
+            Save edits
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditingItem(null)}
+            className="neo-btn bg-surface px-3 py-1.5 text-xs font-bold"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    );
+  };
 
   const handleProgressiveUpdate = async () => {
     if (!followUpText.trim() || !analysis) return;
@@ -85,8 +189,7 @@ export default function AnalysisDashboardPage() {
 
   if (!analysis) {
     return (
-      <div className="min-h-screen flex flex-col bg-background text-foreground">
-        <BriefHeader />
+      <WorkspaceShell>
         <main className="flex-1 max-w-3xl mx-auto w-full px-6 py-20 text-center space-y-4">
           <div className="neo-card p-10 space-y-4">
             <h1 className="font-heading text-3xl font-black">No analysis loaded yet.</h1>
@@ -102,7 +205,7 @@ export default function AnalysisDashboardPage() {
             </Link>
           </div>
         </main>
-      </div>
+      </WorkspaceShell>
     );
   }
 
@@ -167,11 +270,11 @@ export default function AnalysisDashboardPage() {
     { id: "editor", label: "Brief Editor" },
     { id: "review", label: "Final Review" },
   ];
+  const unresolvedCount = analysis.unclear.length + analysis.missing.length;
+  const openQuestionCount = analysis.questions.filter((question) => !question.resolved).length;
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <BriefHeader />
-
+    <WorkspaceShell>
       <div className="flex-1 max-w-[1440px] mx-auto w-full grid lg:grid-cols-12 gap-6 p-6 items-start">
         {/* Left Navigation */}
         <aside className="lg:col-span-2 neo-card p-3 space-y-1 lg:sticky lg:top-20">
@@ -226,6 +329,30 @@ export default function AnalysisDashboardPage() {
             )}
           </div>
 
+          {section === "overview" && (
+            <div className="neo-card p-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted">
+                  Before you build
+                </div>
+                <p className="text-sm font-semibold">
+                  {unresolvedCount === 0
+                    ? "No unclear or missing decisions are currently flagged."
+                    : `${unresolvedCount} decision${unresolvedCount === 1 ? "" : "s"} still need review.`}
+                  {openQuestionCount > 0 && ` ${openQuestionCount} client question${openQuestionCount === 1 ? "" : "s"} remain open.`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSection(openQuestionCount > 0 ? "questions" : "missing")}
+                className="neo-btn px-3 py-2 text-xs font-bold"
+                style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
+              >
+                {openQuestionCount > 0 ? "Review client questions" : "Review open decisions"}
+              </button>
+            </div>
+          )}
+
           {/* 3 Clickable Summary Cards */}
           <div className="grid grid-cols-3 gap-4">
             <button
@@ -270,52 +397,39 @@ export default function AnalysisDashboardPage() {
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-heading font-bold text-base">{c.title}</span>
                     <div className="flex items-center gap-2">
+                      {c.edited && (
+                        <span className="font-mono text-[9px] font-bold uppercase text-muted">Manual edit</span>
+                      )}
                       <span className="px-2 py-0.5 font-mono text-[10px] font-bold uppercase border border-border bg-confirmed">
                         Confirmed
                       </span>
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          setEditingId(c.id);
-                          setEditTitle(c.title);
-                          setEditDesc(c.description);
+                          beginEdit({ kind: "confirmed", id: c.id }, c.title, c.description);
                         }}
                         className="p-1 border border-border hover:bg-elevated"
-                        title="Edit finding"
+                        aria-label={`Edit ${c.title}`}
                       >
                         <Edit3 className="w-3 h-3" />
                       </button>
                     </div>
                   </div>
-                  {editingId === c.id ? (
-                    <div className="space-y-2" onClick={(e) => e.stopPropagation()}>
-                      <input
-                        value={editTitle}
-                        onChange={(e) => setEditTitle(e.target.value)}
-                        className="w-full border border-border p-1.5 text-xs font-bold"
-                      />
-                      <textarea
-                        value={editDesc}
-                        onChange={(e) => setEditDesc(e.target.value)}
-                        className="w-full border border-border p-1.5 text-xs"
-                      />
-                      <button
-                        onClick={() => {
-                          updateConfirmed(c.id, editTitle, editDesc);
-                          setEditingId(null);
-                        }}
-                        className="neo-btn px-3 py-1 text-xs font-bold"
-                        style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
-                      >
-                        Save
-                      </button>
-                    </div>
+                  {editingItem?.kind === "confirmed" && editingItem.id === c.id ? (
+                    renderEditForm()
                   ) : (
                     <p className="text-sm">{c.description}</p>
                   )}
-                  <div className="border-l-2 border-border pl-3 font-mono text-[11px] text-muted">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setHighlightedQuote(c.evidence);
+                    }}
+                    className="w-full border-l-2 border-border pl-3 text-left font-mono text-[11px] text-muted hover:text-foreground"
+                  >
                     Evidence: &ldquo;{c.evidence}&rdquo;
-                  </div>
+                  </button>
                 </div>
               ))}
             </section>
@@ -333,12 +447,46 @@ export default function AnalysisDashboardPage() {
                 >
                   <div className="flex items-center justify-between">
                     <span className="font-heading font-bold text-base">&ldquo;{u.phrase}&rdquo;</span>
-                    <span className="px-2 py-0.5 font-mono text-[10px] font-bold uppercase border border-border bg-unclear">
-                      Unclear
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {u.edited && (
+                        <span className="font-mono text-[9px] font-bold uppercase text-muted">Manual edit</span>
+                      )}
+                      <span className="px-2 py-0.5 font-mono text-[10px] font-bold uppercase border border-border bg-unclear">
+                        Unclear
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          beginEdit({ kind: "unclear", id: u.id }, u.phrase, u.explanation, u.clarification_needed);
+                        }}
+                        className="p-1 border border-border hover:bg-elevated"
+                        aria-label={`Edit unclear item ${u.phrase}`}
+                      >
+                        <Edit3 className="w-3 h-3" />
+                      </button>
+                    </div>
                   </div>
-                  <p className="text-sm">{u.explanation}</p>
-                  <p className="text-xs font-bold">Needs clarification: {u.clarification_needed}</p>
+                  {editingItem?.kind === "unclear" && editingItem.id === u.id ? (
+                    renderEditForm()
+                  ) : (
+                    <>
+                      <p className="text-sm">{u.explanation}</p>
+                      <p className="text-xs font-bold">Needs clarification: {u.clarification_needed}</p>
+                    </>
+                  )}
+                  {u.evidence && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setHighlightedQuote(u.evidence);
+                      }}
+                      className="w-full border-l-2 border-border pl-3 text-left font-mono text-[11px] text-muted hover:text-foreground"
+                    >
+                      Source phrase: &ldquo;{u.evidence}&rdquo;
+                    </button>
+                  )}
                 </div>
               ))}
             </section>
@@ -352,11 +500,38 @@ export default function AnalysisDashboardPage() {
                 <div key={m.id} className="neo-card p-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-heading font-bold text-base">{m.title}</span>
-                    <span className="px-2 py-0.5 font-mono text-[10px] font-bold uppercase border border-border bg-missing">
-                      Missing • To Be Confirmed
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {m.edited && (
+                        <span className="font-mono text-[9px] font-bold uppercase text-muted">Manual edit</span>
+                      )}
+                      <span className="px-2 py-0.5 font-mono text-[10px] font-bold uppercase border border-border bg-missing">
+                        Missing • To Be Confirmed
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          beginEdit({ kind: "missing", id: m.id }, m.title, m.reason, m.clarification_needed)
+                        }
+                        className="p-1 border border-border hover:bg-elevated"
+                        aria-label={`Edit missing decision ${m.title}`}
+                      >
+                        <Edit3 className="w-3 h-3" />
+                      </button>
+                    </div>
                   </div>
-                  <p className="text-sm">{m.reason}</p>
+                  {editingItem?.kind === "missing" && editingItem.id === m.id ? (
+                    renderEditForm()
+                  ) : (
+                    <>
+                      <p className="text-sm">{m.reason}</p>
+                      {m.clarification_needed && (
+                        <p className="text-xs font-bold">Question to ask: {m.clarification_needed}</p>
+                      )}
+                      <p className="font-mono text-[10px] uppercase tracking-wide text-muted">
+                        Not stated in the original request · needs client confirmation
+                      </p>
+                    </>
+                  )}
                 </div>
               ))}
             </section>
@@ -368,23 +543,40 @@ export default function AnalysisDashboardPage() {
               <h2 className="font-heading text-lg font-black uppercase">Deliverables Checklist</h2>
               <div className="neo-card divide-y divide-border">
                 {analysis.deliverables.map((d) => (
-                  <button
-                    key={d.id}
-                    onClick={() => toggleDeliverable(d.id)}
-                    className="w-full p-4 flex items-start gap-3 text-left hover:bg-elevated/40"
-                  >
-                    {d.completed ? (
-                      <CheckSquare className="w-4 h-4 shrink-0 mt-0.5" />
-                    ) : (
-                      <Square className="w-4 h-4 shrink-0 mt-0.5" />
-                    )}
-                    <div>
-                      <div className={`text-sm font-bold ${d.completed ? "line-through text-muted" : ""}`}>
-                        {d.title}
-                      </div>
-                      <div className="text-xs text-muted">{d.description}</div>
+                  <div key={d.id} className="p-4 space-y-3 hover:bg-elevated/40">
+                    <div className="flex items-start gap-3">
+                      <button
+                        type="button"
+                        onClick={() => toggleDeliverable(d.id)}
+                        className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                        aria-label={`${d.completed ? "Mark incomplete" : "Mark complete"}: ${d.title}`}
+                      >
+                        {d.completed ? (
+                          <CheckSquare className="w-4 h-4 shrink-0 mt-0.5" />
+                        ) : (
+                          <Square className="w-4 h-4 shrink-0 mt-0.5" />
+                        )}
+                        <div>
+                          <div className={`text-sm font-bold ${d.completed ? "line-through text-muted" : ""}`}>
+                            {d.title}
+                          </div>
+                          <div className="text-xs text-muted">{d.description}</div>
+                        </div>
+                      </button>
+                      {d.edited && (
+                        <span className="font-mono text-[9px] font-bold uppercase text-muted">Manual edit</span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => beginEdit({ kind: "deliverable", id: d.id }, d.title, d.description)}
+                        className="p-1 border border-border hover:bg-elevated"
+                        aria-label={`Edit deliverable ${d.title}`}
+                      >
+                        <Edit3 className="w-3 h-3" />
+                      </button>
                     </div>
-                  </button>
+                    {editingItem?.kind === "deliverable" && editingItem.id === d.id && renderEditForm()}
+                  </div>
                 ))}
               </div>
             </section>
@@ -417,6 +609,17 @@ export default function AnalysisDashboardPage() {
                       Q{idx + 1} • {q.priority} Priority
                     </span>
                     <div className="flex items-center gap-2">
+                      {q.edited && (
+                        <span className="font-mono text-[9px] font-bold uppercase text-muted">Manual edit</span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => beginEdit({ kind: "question", id: q.id }, q.question, q.reason)}
+                        className="p-1 border border-border hover:bg-elevated"
+                        aria-label={`Edit client question ${idx + 1}`}
+                      >
+                        <Edit3 className="w-3 h-3" />
+                      </button>
                       <button
                         onClick={() => copyText(q.id, q.question)}
                         className="p-1 border border-border hover:bg-elevated"
@@ -441,10 +644,16 @@ export default function AnalysisDashboardPage() {
                       </button>
                     </div>
                   </div>
-                  <p className={`text-sm font-bold ${q.resolved ? "line-through text-muted" : ""}`}>
-                    {q.question}
-                  </p>
-                  <p className="text-xs text-muted">{q.reason}</p>
+                  {editingItem?.kind === "question" && editingItem.id === q.id ? (
+                    renderEditForm()
+                  ) : (
+                    <>
+                      <p className={`text-sm font-bold ${q.resolved ? "line-through text-muted" : ""}`}>
+                        {q.question}
+                      </p>
+                      <p className="text-xs text-muted">{q.reason}</p>
+                    </>
+                  )}
                 </div>
               ))}
             </section>
@@ -613,6 +822,6 @@ export default function AnalysisDashboardPage() {
           </div>
         </aside>
       </div>
-    </div>
+    </WorkspaceShell>
   );
 }

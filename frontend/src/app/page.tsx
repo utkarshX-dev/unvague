@@ -102,7 +102,7 @@ export default function LandingPage() {
       </section>
 
       {/* Dark Ticker Bar */}
-      <div className="bg-[#111211] text-[#F5F5F5] py-3.5 px-6 border-y-2 border-border">
+      <div className="bg-surface text-foreground py-3.5 px-6 border-y-2 border-border">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4 font-mono text-[11px] font-bold uppercase tracking-widest">
           <span>01 Original Wording Preserved</span>
           <span>02 Findings Backed By Evidence</span>
@@ -123,11 +123,11 @@ export default function LandingPage() {
             01 / How It Works
           </div>
           <h2 className="font-heading text-4xl font-black tracking-tight">
-            A clear brief in three steps.
+            From client message to build-ready brief.
           </h2>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-6">
+        <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-5">
           <div className="neo-card p-6 space-y-4">
             <div className="flex items-center justify-between">
               <span className="font-heading text-3xl font-black">01</span>
@@ -162,15 +162,27 @@ export default function LandingPage() {
             </div>
             <h3 className="font-heading text-xl font-bold">Update as you learn</h3>
             <p className="text-sm text-muted leading-relaxed">
-              Paste follow-up client answers to progressively resolve unclear or missing items into
-              confirmed scope, then export your PDF.
+              Add client answers to the original request and revisit what is now confirmed or still
+              unresolved.
+            </p>
+          </div>
+
+          <div className="neo-card p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="font-heading text-3xl font-black">04</span>
+              <span className="font-mono text-[11px] font-bold uppercase text-muted">Share</span>
+            </div>
+            <h3 className="font-heading text-xl font-bold">Finalize the scope</h3>
+            <p className="text-sm text-muted leading-relaxed">
+              Edit the brief and checklist, copy the client questions, then share a PDF that clearly
+              marks open decisions as To be confirmed.
             </p>
           </div>
         </div>
       </motion.section>
 
       {/* 02 / Source-Based Analysis (Dark Section) */}
-      <section className="bg-[#111211] text-[#F5F5F5] py-20 px-6 border-y-2 border-border">
+      <section className="bg-surface text-foreground py-20 px-6 border-y-2 border-border">
         <div className="max-w-6xl mx-auto grid lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6 space-y-4">
             <div
@@ -298,7 +310,7 @@ export default function LandingPage() {
           </div>
           <Link
             href="/new"
-            className="neo-btn bg-[#111211] text-[#F5F5F5] px-6 py-3.5 text-sm font-bold inline-flex items-center gap-2"
+            className="neo-btn bg-surface text-foreground px-6 py-3.5 text-sm font-bold inline-flex items-center gap-2"
           >
             Start a brief <ArrowUpRight className="w-4 h-4" />
           </Link>

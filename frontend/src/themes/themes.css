@@ -1,72 +1,17 @@
 :root,
-[data-theme="acid-lime"] {
-  --color-primary: #D8FF38;
-  --color-on-primary: #171918;
-  --color-background: #F5F5F0;
-  --color-surface: #FFFFFF;
-  --color-elevated: #ECECE5;
-  --color-foreground: #171918;
-  --color-muted: #525552;
-  --color-border: #171918;
-  --color-confirmed: #DCFCE7;
-  --color-unclear: #E9F5A8;
-  --color-missing: #FEE2E2;
-}
-
-[data-theme="signal-red"] {
-  --color-primary: #F04444;
+[data-theme="midnight-blue"] {
+  color-scheme: dark;
+  --color-primary: #2563EB;
   --color-on-primary: #FFFFFF;
-  --color-background: #F6F2EB;
-  --color-surface: #FFFFFF;
-  --color-elevated: #ECE5DA;
-  --color-foreground: #171717;
-  --color-muted: #57534E;
-  --color-border: #171717;
-  --color-confirmed: #DCFCE7;
-  --color-unclear: #FEF3C7;
-  --color-missing: #FEE2E2;
-}
-
-[data-theme="forest-green"] {
-  --color-primary: #285B43;
-  --color-on-primary: #FFFFFF;
-  --color-background: #E9E8DD;
-  --color-surface: #F6F5EF;
-  --color-elevated: #DEDCCE;
-  --color-foreground: #111B16;
-  --color-muted: #4A5A52;
-  --color-border: #111B16;
-  --color-confirmed: #D1FAE5;
-  --color-unclear: #FEF3C7;
-  --color-missing: #FEE2E2;
-}
-
-[data-theme="electric-blue"] {
-  --color-primary: #2855E8;
-  --color-on-primary: #FFFFFF;
-  --color-background: #F2F3F7;
-  --color-surface: #FFFFFF;
-  --color-elevated: #E2E5EE;
-  --color-foreground: #111827;
-  --color-muted: #4B5563;
-  --color-border: #111827;
-  --color-confirmed: #DCFCE7;
-  --color-unclear: #FEF3C7;
-  --color-missing: #FEE2E2;
-}
-
-[data-theme="coffee-earth"] {
-  --color-primary: #B98B65;
-  --color-on-primary: #241A15;
-  --color-background: #F1E8DC;
-  --color-surface: #FFF9F2;
-  --color-elevated: #E5D8C7;
-  --color-foreground: #241A15;
-  --color-muted: #6B574B;
-  --color-border: #241A15;
-  --color-confirmed: #DCFCE7;
-  --color-unclear: #FEF3C7;
-  --color-missing: #FEE2E2;
+  --color-background: #080B12;
+  --color-surface: #111827;
+  --color-elevated: #1E293B;
+  --color-foreground: #F5F7FB;
+  --color-muted: #94A3B8;
+  --color-border: #263248;
+  --color-confirmed: #12291C;
+  --color-unclear: #30240F;
+  --color-missing: #351A20;
 }
 
 [data-theme="obsidian-dark"] {

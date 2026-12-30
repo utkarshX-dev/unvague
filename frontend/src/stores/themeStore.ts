@@ -1,14 +1,10 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-export type ThemeId = "acid-lime" | "signal-red" | "forest-green" | "electric-blue" | "coffee-earth" | "obsidian-dark" | "black-green";
+export type ThemeId = "midnight-blue" | "obsidian-dark" | "black-green";
 
 export const THEMES: { id: ThemeId; name: string; color: string }[] = [
-  { id: "acid-lime", name: "Acid Lime", color: "#D8FF38" },
-  { id: "signal-red", name: "Signal Red", color: "#F04444" },
-  { id: "forest-green", name: "Forest Green", color: "#285B43" },
-  { id: "electric-blue", name: "Electric Blue", color: "#2855E8" },
-  { id: "coffee-earth", name: "Coffee / Earth", color: "#B98B65" },
+  { id: "midnight-blue", name: "Midnight Blue", color: "#2563EB" },
   { id: "obsidian-dark", name: "Obsidian Dark", color: "#0A0A0A" },
   { id: "black-green", name: "Black & Green", color: "#00FF66" },
 ];
@@ -21,7 +17,7 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set) => ({
-      theme: "black-green",
+      theme: "midnight-blue",
       setTheme: (theme) => {
         if (typeof document !== "undefined") {
           document.documentElement.setAttribute("data-theme", theme);
@@ -29,6 +25,20 @@ export const useThemeStore = create<ThemeState>()(
         set({ theme });
       },
     }),
-    { name: "unvague-theme-v2" }
+    {
+      name: "unvague-theme-v2",
+      version: 1,
+      migrate: (persistedState, _version) => {
+        const savedTheme =
+          typeof persistedState === "object" &&
+          persistedState !== null &&
+          "theme" in persistedState
+            ? persistedState.theme
+            : undefined;
+        return {
+          theme: savedTheme === "obsidian-dark" ? "obsidian-dark" : "midnight-blue",
+        };
+      },
+    }
   )
 );

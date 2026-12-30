@@ -14,7 +14,7 @@ import {
   ArrowUpRight,
   Clock,
 } from "lucide-react";
-import { BriefHeader } from "@/components/BriefHeader";
+import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { useBriefStore } from "@/stores/briefStore";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -67,9 +67,7 @@ export default function ProjectsFolderPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <BriefHeader />
-
+    <WorkspaceShell>
       <main className="flex-1 max-w-6xl mx-auto w-full px-6 py-12 space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-2">
@@ -251,6 +249,6 @@ export default function ProjectsFolderPage() {
           </div>
         )}
       </main>
-    </div>
+    </WorkspaceShell>
   );
 }

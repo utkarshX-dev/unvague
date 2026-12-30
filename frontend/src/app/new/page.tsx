@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Folder, Loader2, X, AlertTriangle, Upload } from "lucide-react";
-import { BriefHeader } from "@/components/BriefHeader";
+import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { useBriefStore } from "@/stores/briefStore";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -86,9 +86,8 @@ export default function NewBriefPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground">
-      <BriefHeader />
-
+    <WorkspaceShell>
+      <div className="flex min-h-[calc(100vh-4rem)] flex-col bg-background text-foreground">
       <main className="flex-1 max-w-6xl mx-auto w-full px-6 py-12 space-y-8">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -251,6 +250,7 @@ export default function NewBriefPage() {
           <span>UNVAGUE / AI-Powered Scoping</span>
         </div>
       </footer>
-    </div>
+      </div>
+    </WorkspaceShell>
   );
 }
