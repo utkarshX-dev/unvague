@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -31,7 +31,7 @@ type SectionId =
 type EditingItem =
   | { kind: "confirmed" | "unclear" | "missing" | "deliverable" | "question"; id: string };
 
-export default function AnalysisDashboardPage() {
+function AnalysisDashboardContent() {
   const router = useRouter();
   const { user } = useAuthStore();
   const {
@@ -814,5 +814,13 @@ export default function AnalysisDashboardPage() {
       </div>
       )}
     </WorkspaceShell>
+  );
+}
+
+export default function AnalysisDashboardPage() {
+  return (
+    <Suspense fallback={null}>
+      <AnalysisDashboardContent />
+    </Suspense>
   );
 }
