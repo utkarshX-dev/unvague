@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Folder, Loader2, X, AlertTriangle, Upload, Sparkles, CheckCircle2, HelpCircle, FileCheck2 } from "lucide-react";
@@ -14,7 +14,7 @@ const SAMPLE_REQUEST = `Hi team, we need a modern e-commerce website for our han
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
 
-export default function NewBriefPage() {
+function NewBriefContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const autoRanRef = useRef(false);
@@ -298,5 +298,13 @@ export default function NewBriefPage() {
       </footer>
       </div>
     </WorkspaceShell>
+  );
+}
+
+export default function NewBriefPage() {
+  return (
+    <Suspense fallback={null}>
+      <NewBriefContent />
+    </Suspense>
   );
 }
