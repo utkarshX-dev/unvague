@@ -19,20 +19,20 @@ import { TiltedCard } from "@/components/aceternity/TiltedCard";
 export default function LandingPage() {
   const tickerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
-  const { user } = useAuthStore();
+  const { user, hydrated } = useAuthStore();
   const [heroPrompt, setHeroPrompt] = useState("");
 
   const handleHeroSubmit = (e?: React.FormEvent) => {
     e?.preventDefault();
     const trimmed = heroPrompt.trim();
-    if (!user) {
+    if (hydrated && !user) {
       router.push("/login");
       return;
     }
     if (trimmed) {
       router.push(`/new?prompt=${encodeURIComponent(trimmed)}&autorun=1`);
     } else {
-      router.push("/new");
+      router.push("/projects");
     }
   };
 
@@ -84,7 +84,7 @@ export default function LandingPage() {
             </p>
             <div className="pt-2">
               <Link
-                href="/new"
+                href="/projects"
                 className="neo-btn px-6 py-3.5 text-sm font-bold inline-flex items-center gap-2"
                 style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
               >

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import { useThemeStore } from "@/stores/themeStore";
 import "./Snowfall.css";
 
 interface Flake {
@@ -16,8 +17,10 @@ interface Flake {
 
 export default function Snowfall() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const snowEnabled = useThemeStore((s) => s.snowEnabled);
 
   useEffect(() => {
+    if (!snowEnabled) return;
     const container = containerRef.current;
     if (!container) return;
 
@@ -115,7 +118,9 @@ export default function Snowfall() {
       window.removeEventListener("mouseleave", onMouseLeave);
       els.forEach((el) => el.remove());
     };
-  }, []);
+  }, [snowEnabled]);
+
+  if (!snowEnabled) return null;
 
   return <div ref={containerRef} className="snowfall" aria-hidden="true" />;
 }

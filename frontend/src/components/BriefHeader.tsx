@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { ArrowUpRight, Folder, LogOut } from "lucide-react";
 import { ThemeSelector } from "./ThemeSelector";
+import { SnowToggle } from "./SnowToggle";
 import { UnvagueLogo } from "./UnvagueLogo";
 import { useAuthStore } from "@/stores/authStore";
 import { auth } from "@/lib/firebase";
@@ -18,7 +19,7 @@ export function BriefHeader() {
       await signOut(auth).catch(() => {});
     }
     logout();
-    router.push("/login");
+    router.push("/");
   };
 
   return (
@@ -29,6 +30,7 @@ export function BriefHeader() {
       </Link>
 
       <div className="flex items-center gap-3 sm:gap-4">
+        <SnowToggle />
         <ThemeSelector />
         {user ? (
           <>

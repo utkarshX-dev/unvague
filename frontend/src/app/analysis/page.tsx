@@ -170,11 +170,12 @@ export default function AnalysisDashboardPage() {
     );
   };
 
-  const handleProgressiveUpdate = async () => {
-    if (!followUpText.trim() || !analysis) return;
+  const handleProgressiveUpdate = async (overrideText?: string) => {
+    const textToUse = (overrideText ?? followUpText).trim();
+    if (!textToUse || !analysis) return;
     setUpdating(true);
     setUpdateBanner(null);
-    const combined = `${originalRequest}\n\n[Follow-up Info]:\n${followUpText.trim()}`;
+    const combined = `${originalRequest}\n\n[Follow-up Info]:\n${textToUse}`;
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1"}/brief/analyze`, {
         method: "POST",
@@ -190,7 +191,12 @@ export default function AnalysisDashboardPage() {
         setUpdateBanner(
           `Brief progressively updated — Confirmed: ${data.confirmed.length} • Unclear: ${data.unclear.length} • Missing: ${data.missing.length}`
         );
+      } else {
+        setUpdateBanner(`Update failed (${res.status}). Please try again.`);
       }
+    } catch (err) {
+      console.error("Progressive update failed:", err);
+      setUpdateBanner("Could not reach the backend server. Make sure it is running on port 8000.");
     } finally {
       setUpdating(false);
     }
@@ -283,58 +289,73 @@ export default function AnalysisDashboardPage() {
   const openQuestionCount = analysis.questions.filter((question) => !question.resolved).length;
 
   return (
-    <WorkspaceShell>
+    <WorkspaceShell title={analysis.project_title || "Brief review"}>
+      {section === "overview" ? (
+        <div className="h-[calc(100vh-4rem)] overflow-hidden flex flex-col w-full p-4 gap-3">
+          {updateBanner && (
+            <div className="shrink-0 border-2 border-border bg-confirmed px-3 py-2 font-mono text-xs font-bold">
+              {updateBanner}
+            </div>
+          )}
+
+          {/* 3 Clickable Summary Cards on top of chatbot */}
+          <div className="shrink-0 grid grid-cols-3 gap-3">
+            <button
+              type="button"
+              onClick={() => setSection("confirmed")}
+              className="rounded-xl border px-4 py-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 border-emerald-500/30 bg-emerald-500/10 hover:border-emerald-400/60 flex items-center justify-between"
+            >
+              <div className="font-mono text-[10px] font-bold uppercase text-emerald-400">
+                Confirmed
+              </div>
+              <div className="font-heading text-xl font-black text-emerald-300">
+                {analysis.confirmed.length}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSection("unclear")}
+              className="rounded-xl border px-4 py-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 border-amber-500/30 bg-amber-500/10 hover:border-amber-400/60 flex items-center justify-between"
+            >
+              <div className="font-mono text-[10px] font-bold uppercase text-amber-400">
+                Unclear
+              </div>
+              <div className="font-heading text-xl font-black text-amber-300">
+                {analysis.unclear.length}
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSection("missing")}
+              className="rounded-xl border px-4 py-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 border-rose-500/30 bg-rose-500/10 hover:border-rose-400/60 flex items-center justify-between"
+            >
+              <div className="font-mono text-[10px] font-bold uppercase text-rose-400">
+                Missing
+              </div>
+              <div className="font-heading text-xl font-black text-rose-300">
+                {analysis.missing.length}
+              </div>
+            </button>
+          </div>
+
+          <BriefAssistantCard
+            className="flex-1 min-h-0"
+            analysis={analysis}
+            updating={updating}
+            onAddClientDetails={async (text) => {
+              await handleProgressiveUpdate(text);
+            }}
+          />
+        </div>
+      ) : (
       <div className="flex-1 max-w-5xl mx-auto w-full p-6">
         {/* Central Analysis Area */}
         <main className="space-y-6">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-muted">
-                Your request has been analyzed.
-              </span>
-            </div>
-            <h1 className="font-heading text-3xl font-black tracking-tight">
-              {analysis.project_title}
-            </h1>
-            <p className="text-sm text-muted">{analysis.project_overview}</p>
-            {updateBanner && (
-              <div className="border-2 border-border bg-confirmed px-3 py-2 font-mono text-xs font-bold">
-                {updateBanner}
-              </div>
-            )}
-          </div>
-
-          {section === "overview" && (
-            <BriefAssistantCard
-              analysis={analysis}
-              updating={updating}
-              onAddClientDetails={async (text) => {
-                setFollowUpText(text);
-              }}
-            />
-          )}
-
-          {section === "overview" && (
-            <div className="neo-card p-4 flex flex-wrap items-center justify-between gap-4">
-              <div className="space-y-1">
-                <div className="font-mono text-[10px] font-bold uppercase tracking-widest text-muted">
-                  Before you build
-                </div>
-                <p className="text-sm font-semibold">
-                  {unresolvedCount === 0
-                    ? "No unclear or missing decisions are currently flagged."
-                    : `${unresolvedCount} decision${unresolvedCount === 1 ? "" : "s"} still need review.`}
-                  {openQuestionCount > 0 && ` ${openQuestionCount} client question${openQuestionCount === 1 ? "" : "s"} remain open.`}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSection(openQuestionCount > 0 ? "questions" : "missing")}
-                className="neo-btn px-3 py-2 text-xs font-bold"
-                style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
-              >
-                {openQuestionCount > 0 ? "Review client questions" : "Review open decisions"}
-              </button>
+          {updateBanner && (
+            <div className="border-2 border-border bg-confirmed px-3 py-2 font-mono text-xs font-bold">
+              {updateBanner}
             </div>
           )}
 
@@ -791,6 +812,7 @@ export default function AnalysisDashboardPage() {
           )}
         </main>
       </div>
+      )}
     </WorkspaceShell>
   );
 }

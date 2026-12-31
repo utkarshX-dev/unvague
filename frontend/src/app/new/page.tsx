@@ -21,7 +21,7 @@ export default function NewBriefPage() {
   const { user } = useAuthStore();
   const { originalRequest, projects, setOriginalRequest, saveProject } = useBriefStore();
   const [projectName, setProjectName] = useState("");
-  const [text, setText] = useState(originalRequest || "");
+  const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
   const [uploadingPdf, setUploadingPdf] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -172,6 +172,7 @@ export default function NewBriefPage() {
                   <button
                     type="button"
                     onClick={() => {
+                      setProjectName("Lumina Candle Store");
                       setText(SAMPLE_REQUEST);
                       setError(null);
                     }}

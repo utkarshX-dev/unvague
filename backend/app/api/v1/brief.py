@@ -18,6 +18,15 @@ class BriefAnalyzeRequest(BaseModel):
     previous_analysis: Optional[dict] = None
 
 
+class BriefChatRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=4000)
+    analysis: dict
+
+
+class BriefChatResponse(BaseModel):
+    answer: str
+
+
 class ConfirmedFinding(BaseModel):
     id: str
     title: str
@@ -262,3 +271,41 @@ async def export_brief_pdf(payload: ExportPdfRequest):
         media_type="application/pdf",
         headers={"Content-Disposition": 'attachment; filename="unvague-brief.pdf"'},
     )
+
+
+@router.post("/chat", response_model=BriefChatResponse)
+async def chat_about_brief(payload: BriefChatRequest):
+    import json
+
+    system_prompt = (
+        "You are UNVAGUE's Brief Assistant. You ONLY answer questions about the provided project brief.\n"
+        "- Simple greetings (hi, hello, hey, thanks) are allowed — reply warmly and offer help with the project.\n"
+        "- If the user asks anything unrelated to this project brief, strictly refuse: "
+        "'I can only answer questions related to this project brief. Please ask about its scope, confirmed items, unclear/missing details, deliverables, or client questions.'\n"
+        "- If asked to draft a message, email, or query to ask the client, output ONLY a clean, ready-to-send client message listing the UNCLEAR and MISSING points / open questions. Do NOT include the project overview, confirmed requirements, or internal status labels.\n"
+        "- Keep answers concise, accurate, and grounded in the brief JSON."
+    )
+    user_prompt = (
+        f"Project Brief JSON:\n{json.dumps(payload.analysis, ensure_ascii=False)}\n\n"
+        f"User Question: {payload.question}"
+    )
+
+    try:
+        completion = groq_service.client.chat.completions.create(
+            model=groq_service.default_model,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+            temperature=0.3,
+            max_tokens=600,
+        )
+        answer = (completion.choices[0].message.content or "").strip()
+        if not answer:
+            raise ValueError("Empty response from LLM")
+        return BriefChatResponse(answer=answer)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Failed to generate answer: {exc}",
+        )

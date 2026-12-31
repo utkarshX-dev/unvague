@@ -77,6 +77,29 @@ select {
   border-radius: 8px;
 }
 
+/* Smooth Page Navigation Transitions */
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-transition-enter {
+  animation: pageEnter 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-transition-enter {
+    animation: none;
+  }
+}
+
 /* Radial View Transition for Theme Switching */
 ::view-transition-old(root),
 ::view-transition-new(root) {

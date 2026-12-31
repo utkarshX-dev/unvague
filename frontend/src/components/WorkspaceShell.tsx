@@ -5,17 +5,18 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import {
-  CheckSquare,
   ChevronDown,
   FolderOpen,
+  Home,
   LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
-  Plus,
+  User,
   X,
 } from "lucide-react";
 import { ThemeSelector } from "@/components/ThemeSelector";
+import { SnowToggle } from "@/components/SnowToggle";
 import { UnvagueLogo } from "@/components/UnvagueLogo";
 import { auth } from "@/lib/firebase";
 import { useAuthStore } from "@/stores/authStore";
@@ -24,36 +25,38 @@ import { useBriefStore } from "@/stores/briefStore";
 const navigation = [
   {
     label: "WORKSPACE",
-    items: [{ label: "Projects", href: "/projects", icon: FolderOpen }],
-  },
-  {
-    label: "BRIEF WORKFLOW",
     items: [
-      { label: "New request", href: "/new", icon: Plus },
-      { label: "Brief review", href: "/analysis", icon: CheckSquare },
+      { label: "Home", href: "/", icon: Home },
+      { label: "Projects", href: "/projects", icon: FolderOpen },
     ],
   },
 ];
 
-export function WorkspaceShell({ children }: { children: React.ReactNode }) {
+export function WorkspaceShell({
+  children,
+  title: titleProp,
+}: {
+  children: React.ReactNode;
+  title?: string;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuthStore();
   const { projects, activeProjectId, analysis, loadProject } = useBriefStore();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [briefMenuOpen, setBriefMenuOpen] = useState(pathname === "/analysis");
 
   useEffect(() => {
     setCollapsed(window.localStorage.getItem("unvague-sidebar") === "collapsed");
   }, []);
 
-  const title =
-    pathname === "/new"
+  const title = titleProp
+    ? titleProp
+    : pathname === "/new"
       ? "New request"
       : pathname === "/projects"
         ? "Projects"
-        : "Brief review";
+        : analysis?.project_title || "";
   const unresolvedCount = analysis ? analysis.unclear.length + analysis.missing.length : 0;
   const activeProject = projects.find((project) => project.id === activeProjectId);
 
@@ -70,7 +73,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
       await signOut(auth).catch(() => {});
     }
     logout();
-    router.push("/login");
+    router.push("/");
   };
 
   return (
@@ -95,9 +98,9 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           }`}
         >
           <Link
-            href="/projects"
+            href="/"
             className="flex min-w-0 items-center gap-2 font-heading text-base font-black tracking-tight"
-            title="UNVAGUE workspace"
+            title="UNVAGUE home"
           >
             <UnvagueLogo className="h-8 w-8 shrink-0" />
             {!collapsed && <span className="truncate">UNVAGUE</span>}
@@ -170,7 +173,6 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               {section.items.map((item) => {
                 const active = pathname === item.href;
                 const Icon = item.icon;
-                const isBriefReview = item.href === "/analysis";
                 return (
                   <div key={item.href}>
                     <div className="flex items-center">
@@ -194,69 +196,13 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
                         <Icon size={17} className={active ? "text-primary" : ""} />
                         {!collapsed && <span className="flex-1">{item.label}</span>}
                       </Link>
-                      {isBriefReview && !collapsed && (
-                        <button
-                          type="button"
-                          onClick={() => setBriefMenuOpen((prev) => !prev)}
-                          aria-label="Toggle Brief review sections"
-                          className="p-1.5 rounded-md text-muted hover:text-foreground"
-                        >
-                          <ChevronDown
-                            size={14}
-                            className={`transition-transform ${briefMenuOpen ? "rotate-180" : ""}`}
-                          />
-                        </button>
-                      )}
                     </div>
-
-                    {isBriefReview && !collapsed && briefMenuOpen && (
-                      <div className="mt-1 ml-6 pl-3 border-l border-border space-y-0.5">
-                        {[
-                          { id: "overview", label: "Overview" },
-                          { id: "confirmed", label: "Confirmed" },
-                          { id: "unclear", label: "Unclear" },
-                          { id: "missing", label: "Missing" },
-                          { id: "deliverables", label: "Deliverables" },
-                          { id: "questions", label: "Client Questions" },
-                          { id: "review", label: "Final Review" },
-                        ].map((sub) => (
-                          <Link
-                            key={sub.id}
-                            href={`/analysis?section=${sub.id}`}
-                            onClick={() => setMobileOpen(false)}
-                            className="block rounded-md px-2.5 py-1.5 text-xs font-medium text-muted hover:bg-elevated hover:text-foreground transition-colors"
-                          >
-                            {sub.label}
-                          </Link>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 );
               })}
             </div>
           ))}
         </nav>
-
-        {!collapsed && (
-          <div className="border-t border-border p-3">
-            <div className="rounded-xl border border-border bg-background p-3">
-              <div className="font-mono text-[9px] font-bold uppercase tracking-widest text-muted">
-                Overview
-              </div>
-              <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                Explore how UNVAGUE works, features, and workflow.
-              </p>
-              <Link
-                href="/"
-                onClick={() => setMobileOpen(false)}
-                className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"
-              >
-                Back to Home <span aria-hidden="true">→</span>
-              </Link>
-            </div>
-          </div>
-        )}
       </aside>
 
       <div className={`min-h-screen min-w-0 transition-[padding] duration-200 ${collapsed ? "lg:pl-[76px]" : "lg:pl-64"}`}>
@@ -275,18 +221,20 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <SnowToggle />
             <ThemeSelector />
             {user && (
               <Link
                 href="/profile"
-                className="hidden max-w-40 truncate rounded-lg border border-border px-3 py-1.5 text-xs font-bold transition-opacity hover:opacity-90 md:block"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border transition-opacity hover:opacity-90"
                 style={{
                   backgroundColor: "var(--color-primary)",
                   color: "var(--color-on-primary)",
                 }}
                 title={`${user.display_name || user.email} — View profile`}
+                aria-label={`${user.display_name || user.email} — View profile`}
               >
-                {user.display_name || user.email}
+                <User size={15} />
               </Link>
             )}
             <button

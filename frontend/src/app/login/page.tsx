@@ -44,7 +44,7 @@ export default function LoginPage() {
         photo_url: data.user.photo_url,
         is_demo: false,
       });
-      router.push("/new");
+      router.push("/projects");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Google sign-in failed.");
     } finally {
@@ -73,7 +73,7 @@ export default function LoginPage() {
         display_name: data.user.display_name,
         is_demo: true,
       });
-      router.push("/new");
+      router.push("/projects");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Demo login failed.");
     } finally {

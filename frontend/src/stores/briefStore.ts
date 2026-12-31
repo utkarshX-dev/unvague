@@ -58,9 +58,12 @@ export interface BriefAnalysis {
   questions: ClientQuestion[];
 }
 
+export type ProjectStatus = "active" | "in_review" | "on_hold" | "completed" | "archived";
+
 export interface SavedProject {
   id: string;
   name: string;
+  status?: ProjectStatus;
   originalRequest: string;
   analysis: BriefAnalysis;
   createdAt: string;
@@ -77,6 +80,7 @@ interface BriefState {
   saveProject: (name: string, originalRequest: string, analysis: BriefAnalysis) => string;
   loadProject: (id: string) => void;
   renameProject: (id: string, name: string) => void;
+  updateProjectStatus: (id: string, status: ProjectStatus) => void;
   deleteProject: (id: string) => void;
   toggleDeliverable: (id: string) => void;
   toggleQuestionResolved: (id: string) => void;
@@ -117,6 +121,7 @@ export const useBriefStore = create<BriefState>()(
         const newProject: SavedProject = {
           id,
           name: projectName,
+          status: "active",
           originalRequest,
           analysis: normalizedAnalysis,
           createdAt: now,
@@ -138,6 +143,15 @@ export const useBriefStore = create<BriefState>()(
             activeProjectId: found.id,
             originalRequest: found.originalRequest,
             analysis: found.analysis,
+          };
+        }),
+      updateProjectStatus: (id, status) =>
+        set((state) => {
+          const now = new Date().toISOString();
+          return {
+            projects: state.projects.map((p) =>
+              p.id === id ? { ...p, status, updatedAt: now } : p
+            ),
           };
         }),
       renameProject: (id, name) =>

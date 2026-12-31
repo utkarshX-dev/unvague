@@ -12,6 +12,8 @@ export const THEMES: { id: ThemeId; name: string; color: string }[] = [
 interface ThemeState {
   theme: ThemeId;
   setTheme: (theme: ThemeId) => void;
+  snowEnabled: boolean;
+  toggleSnow: () => void;
 }
 
 export const useThemeStore = create<ThemeState>()(
@@ -24,6 +26,8 @@ export const useThemeStore = create<ThemeState>()(
         }
         set({ theme });
       },
+      snowEnabled: true,
+      toggleSnow: () => set((state) => ({ snowEnabled: !state.snowEnabled })),
     }),
     {
       name: "unvague-theme-v2",
@@ -35,8 +39,16 @@ export const useThemeStore = create<ThemeState>()(
           "theme" in persistedState
             ? persistedState.theme
             : undefined;
+        const savedSnow =
+          typeof persistedState === "object" &&
+          persistedState !== null &&
+          "snowEnabled" in persistedState &&
+          typeof persistedState.snowEnabled === "boolean"
+            ? persistedState.snowEnabled
+            : true;
         return {
           theme: savedTheme === "obsidian-dark" ? "obsidian-dark" : "midnight-blue",
+          snowEnabled: savedSnow,
         };
       },
     }

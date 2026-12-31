@@ -16,13 +16,13 @@ import {
   Clock,
 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
-import { useBriefStore } from "@/stores/briefStore";
+import { useBriefStore, type ProjectStatus } from "@/stores/briefStore";
 import { useAuthStore } from "@/stores/authStore";
 
 export default function ProjectsFolderPage() {
   const router = useRouter();
   const { user } = useAuthStore();
-  const { projects, activeProjectId, loadProject, renameProject, deleteProject } =
+  const { projects, loadProject, renameProject, updateProjectStatus, deleteProject } =
     useBriefStore();
 
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -129,8 +129,16 @@ export default function ProjectsFolderPage() {
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {projects.map((project) => {
-              const isActive = project.id === activeProjectId;
+              const status: ProjectStatus = project.status ?? "active";
               const isEditing = editingId === project.id;
+
+              const statusStyles: Record<ProjectStatus, string> = {
+                active: "bg-confirmed text-foreground",
+                in_review: "bg-unclear text-foreground",
+                on_hold: "bg-missing text-foreground",
+                completed: "bg-elevated text-foreground",
+                archived: "bg-elevated text-muted",
+              };
 
               const confirmedCount = project.analysis.confirmed.length;
               const unclearCount = project.analysis.unclear.length;
@@ -143,6 +151,9 @@ export default function ProjectsFolderPage() {
                   whileHover={{ y: -8, scale: 1.03 }}
                   whileTap={{ scale: 0.99 }}
                   transition={{ type: "spring", stiffness: 260, damping: 24 }}
+                  onClick={() => {
+                    if (!isEditing) handleOpen(project.id);
+                  }}
                   className="rounded-2xl border border-border bg-surface p-5 flex flex-col justify-between gap-5 transition-colors hover:border-white/25 hover:shadow-xl cursor-pointer"
                 >
                   <div className="space-y-4">
@@ -156,12 +167,24 @@ export default function ProjectsFolderPage() {
                       </div>
 
                       {!isEditing && (
-                        <div className="flex items-center gap-1 shrink-0">
-                          {isActive && (
-                            <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded-md border border-border bg-confirmed">
-                              Active
-                            </span>
-                          )}
+                        <div
+                          className="flex items-center gap-1 shrink-0"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <select
+                            aria-label="Project status"
+                            value={status}
+                            onChange={(e) =>
+                              updateProjectStatus(project.id, e.target.value as ProjectStatus)
+                            }
+                            className={`font-mono text-[10px] font-bold uppercase px-2 py-1 rounded-md border border-border cursor-pointer focus:outline-none ${statusStyles[status]}`}
+                          >
+                            <option value="active">Active</option>
+                            <option value="in_review">In Review</option>
+                            <option value="on_hold">On Hold</option>
+                            <option value="completed">Completed</option>
+                            <option value="archived">Archived</option>
+                          </select>
                           <button
                             type="button"
                             onClick={() => startRename(project.id, project.name)}
