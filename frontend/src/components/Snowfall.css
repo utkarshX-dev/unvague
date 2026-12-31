@@ -1,0 +1,30 @@
+.snowfall {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.snowflake {
+  position: absolute;
+  top: -10px;
+  background: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.75);
+  will-change: transform;
+}
+
+/* Subtle snow deposit along the top edge of cards */
+.neo-card,
+[class*="rounded-2xl"][class*="border"] {
+  box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowfall {
+    display: none;
+  }
+}
