@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import gsap from "gsap";
+import { useAuthStore } from "@/stores/authStore";
 import { ArrowUpRight, MoreHorizontal, Paperclip, ArrowRight, User, Quote, History, FileText, MessageSquareQuote } from "lucide-react";
 import { motion } from "framer-motion";
 import { BriefHeader } from "@/components/BriefHeader";
@@ -16,6 +18,23 @@ import { TiltedCard } from "@/components/aceternity/TiltedCard";
 
 export default function LandingPage() {
   const tickerRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const { user } = useAuthStore();
+  const [heroPrompt, setHeroPrompt] = useState("");
+
+  const handleHeroSubmit = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const trimmed = heroPrompt.trim();
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+    if (trimmed) {
+      router.push(`/new?prompt=${encodeURIComponent(trimmed)}&autorun=1`);
+    } else {
+      router.push("/new");
+    }
+  };
 
   useEffect(() => {
     const el = tickerRef.current;
@@ -153,14 +172,20 @@ export default function LandingPage() {
               </div>
 
               {/* Input Bar */}
-              <div className="pt-2">
+              <form onSubmit={handleHeroSubmit} className="pt-2">
                 <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-full border-2 border-border bg-elevated">
-                  <div className="flex items-center gap-2 text-muted">
-                    <Paperclip className="w-3.5 h-3.5" />
-                    <span className="text-xs">Type your message...</span>
+                  <div className="flex items-center gap-2 text-muted flex-1 min-w-0">
+                    <Paperclip className="w-3.5 h-3.5 shrink-0" />
+                    <input
+                      type="text"
+                      value={heroPrompt}
+                      onChange={(e) => setHeroPrompt(e.target.value)}
+                      placeholder="Type your message..."
+                      className="w-full bg-transparent text-xs text-foreground placeholder:text-muted focus:outline-none"
+                    />
                   </div>
-                  <Link
-                    href="/new"
+                  <button
+                    type="submit"
                     aria-label="Start a brief"
                     className="w-7 h-7 rounded-full border-2 border-border flex items-center justify-center shrink-0 transition-transform hover:scale-105"
                     style={{
@@ -169,9 +194,9 @@ export default function LandingPage() {
                     }}
                   >
                     <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
+                  </button>
                 </div>
-              </div>
+              </form>
             </div>
           </TiltedCard>
         </div>

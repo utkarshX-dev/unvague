@@ -42,6 +42,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   const { projects, activeProjectId, analysis, loadProject } = useBriefStore();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [briefMenuOpen, setBriefMenuOpen] = useState(pathname === "/analysis");
 
   useEffect(() => {
     setCollapsed(window.localStorage.getItem("unvague-sidebar") === "collapsed");
@@ -169,28 +170,68 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               {section.items.map((item) => {
                 const active = pathname === item.href;
                 const Icon = item.icon;
+                const isBriefReview = item.href === "/analysis";
                 return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    aria-current={active ? "page" : undefined}
-                    title={collapsed ? item.label : undefined}
-                    className={`flex h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-semibold transition-colors ${
-                      active ? "text-foreground" : "text-muted hover:bg-elevated hover:text-foreground"
-                    } ${collapsed ? "justify-center px-0" : ""}`}
-                    style={
-                      active
-                        ? {
-                            backgroundColor: "color-mix(in srgb, var(--color-primary) 14%, transparent)",
-                            boxShadow: "inset 2px 0 0 var(--color-primary)",
-                          }
-                        : undefined
-                    }
-                  >
-                    <Icon size={17} className={active ? "text-primary" : ""} />
-                    {!collapsed && <span>{item.label}</span>}
-                  </Link>
+                  <div key={item.href}>
+                    <div className="flex items-center">
+                      <Link
+                        href={item.href}
+                        onClick={() => setMobileOpen(false)}
+                        aria-current={active ? "page" : undefined}
+                        title={collapsed ? item.label : undefined}
+                        className={`flex flex-1 h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-semibold transition-colors ${
+                          active ? "text-foreground" : "text-muted hover:bg-elevated hover:text-foreground"
+                        } ${collapsed ? "justify-center px-0" : ""}`}
+                        style={
+                          active
+                            ? {
+                                backgroundColor: "color-mix(in srgb, var(--color-primary) 14%, transparent)",
+                                boxShadow: "inset 2px 0 0 var(--color-primary)",
+                              }
+                            : undefined
+                        }
+                      >
+                        <Icon size={17} className={active ? "text-primary" : ""} />
+                        {!collapsed && <span className="flex-1">{item.label}</span>}
+                      </Link>
+                      {isBriefReview && !collapsed && (
+                        <button
+                          type="button"
+                          onClick={() => setBriefMenuOpen((prev) => !prev)}
+                          aria-label="Toggle Brief review sections"
+                          className="p-1.5 rounded-md text-muted hover:text-foreground"
+                        >
+                          <ChevronDown
+                            size={14}
+                            className={`transition-transform ${briefMenuOpen ? "rotate-180" : ""}`}
+                          />
+                        </button>
+                      )}
+                    </div>
+
+                    {isBriefReview && !collapsed && briefMenuOpen && (
+                      <div className="mt-1 ml-6 pl-3 border-l border-border space-y-0.5">
+                        {[
+                          { id: "overview", label: "Overview" },
+                          { id: "confirmed", label: "Confirmed" },
+                          { id: "unclear", label: "Unclear" },
+                          { id: "missing", label: "Missing" },
+                          { id: "deliverables", label: "Deliverables" },
+                          { id: "questions", label: "Client Questions" },
+                          { id: "review", label: "Final Review" },
+                        ].map((sub) => (
+                          <Link
+                            key={sub.id}
+                            href={`/analysis?section=${sub.id}`}
+                            onClick={() => setMobileOpen(false)}
+                            className="block rounded-md px-2.5 py-1.5 text-xs font-medium text-muted hover:bg-elevated hover:text-foreground transition-colors"
+                          >
+                            {sub.label}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>
@@ -201,40 +242,18 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           <div className="border-t border-border p-3">
             <div className="rounded-xl border border-border bg-background p-3">
               <div className="font-mono text-[9px] font-bold uppercase tracking-widest text-muted">
-                {analysis ? "Review status" : "Overview"}
+                Overview
               </div>
-              {analysis ? (
-                <>
-                  <div className="mt-1 truncate text-xs font-semibold">
-                    {activeProject?.name ?? analysis.project_title}
-                  </div>
-                  <p className="mt-2 text-[11px] leading-relaxed text-muted">
-                    {unresolvedCount === 0
-                      ? "No open decisions flagged."
-                      : `${unresolvedCount} unclear or missing decisions need review.`}
-                  </p>
-                  <Link
-                    href="/analysis"
-                    onClick={() => setMobileOpen(false)}
-                    className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"
-                  >
-                    Continue review <span aria-hidden="true">→</span>
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                    Explore how UNVAGUE works, features, and workflow.
-                  </p>
-                  <Link
-                    href="/"
-                    onClick={() => setMobileOpen(false)}
-                    className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"
-                  >
-                    Back to Home <span aria-hidden="true">→</span>
-                  </Link>
-                </>
-              )}
+              <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                Explore how UNVAGUE works, features, and workflow.
+              </p>
+              <Link
+                href="/"
+                onClick={() => setMobileOpen(false)}
+                className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"
+              >
+                Back to Home <span aria-hidden="true">→</span>
+              </Link>
             </div>
           </div>
         )}

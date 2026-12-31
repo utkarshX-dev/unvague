@@ -116,7 +116,7 @@ export function HowItWorksCards({ cards = STEPS }: { cards?: StackedCardItem[] }
                 <span
                   className={`px-2.5 py-1 rounded-md font-mono text-[10px] font-bold uppercase tracking-widest border transition-colors duration-300 ${
                     isActive
-                      ? "bg-background/90 text-foreground border-transparent"
+                      ? "bg-black/10 border-black/20"
                       : "bg-white/5 border-white/10 text-muted"
                   }`}
                 >
@@ -137,7 +137,7 @@ export function HowItWorksCards({ cards = STEPS }: { cards?: StackedCardItem[] }
                 <div
                   className={`w-8 h-8 rounded-lg flex items-center justify-center border transition-colors duration-300 ${
                     isActive
-                      ? "bg-background/90 text-foreground border-transparent"
+                      ? "bg-black/10 border-black/20"
                       : "bg-white/5 border-white/10 text-muted"
                   }`}
                 >

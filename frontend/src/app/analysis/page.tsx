@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Check,
   Copy,
@@ -14,6 +14,7 @@ import {
   Download,
 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
+import { BriefAssistantCard } from "@/components/BriefAssistantCard";
 import { useBriefStore } from "@/stores/briefStore";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -53,6 +54,14 @@ export default function AnalysisDashboardPage() {
   }, [user, router]);
 
   const [section, setSection] = useState<SectionId>("overview");
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    const param = searchParams.get("section") as SectionId | null;
+    if (param) {
+      setSection(param);
+    }
+  }, [searchParams]);
   const [highlightedQuote, setHighlightedQuote] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<EditingItem | null>(null);
@@ -275,47 +284,13 @@ export default function AnalysisDashboardPage() {
 
   return (
     <WorkspaceShell>
-      <div className="flex-1 max-w-[1440px] mx-auto w-full grid lg:grid-cols-12 gap-6 p-6 items-start">
-        {/* Left Navigation */}
-        <aside className="lg:col-span-2 neo-card p-3 space-y-1 lg:sticky lg:top-20">
-          <Link
-            href="/new"
-            className="flex items-center gap-1.5 px-2.5 py-2 text-xs font-bold text-muted hover:text-foreground border-b border-border mb-2"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> New Request
-          </Link>
-          {NAV.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setSection(item.id)}
-              className={`w-full text-left px-3 py-2 text-xs font-bold border transition-colors ${
-                section === item.id
-                  ? "border-border"
-                  : "border-transparent hover:bg-elevated"
-              }`}
-              style={
-                section === item.id
-                  ? { backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }
-                  : undefined
-              }
-            >
-              {item.label}
-            </button>
-          ))}
-        </aside>
-
+      <div className="flex-1 max-w-5xl mx-auto w-full p-6">
         {/* Central Analysis Area */}
-        <main className="lg:col-span-7 space-y-6">
+        <main className="space-y-6">
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-muted">
                 Your request has been analyzed.
-              </span>
-              <span
-                className="px-2 py-0.5 border border-border font-mono text-[10px] font-bold uppercase"
-                style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
-              >
-                Progressive v{revision}
               </span>
             </div>
             <h1 className="font-heading text-3xl font-black tracking-tight">
@@ -328,6 +303,16 @@ export default function AnalysisDashboardPage() {
               </div>
             )}
           </div>
+
+          {section === "overview" && (
+            <BriefAssistantCard
+              analysis={analysis}
+              updating={updating}
+              onAddClientDetails={async (text) => {
+                setFollowUpText(text);
+              }}
+            />
+          )}
 
           {section === "overview" && (
             <div className="neo-card p-4 flex flex-wrap items-center justify-between gap-4">
@@ -356,36 +341,59 @@ export default function AnalysisDashboardPage() {
           {/* 3 Clickable Summary Cards */}
           <div className="grid grid-cols-3 gap-4">
             <button
+              type="button"
               onClick={() => setSection("confirmed")}
-              className={`neo-card-sm p-4 text-left bg-confirmed hover:opacity-90 ${
-                section === "confirmed" ? "ring-2 ring-foreground" : ""
+              className={`rounded-2xl border p-5 text-left transition-all duration-200 hover:-translate-y-1 hover:scale-[1.04] ${
+                section === "confirmed"
+                  ? "scale-[1.03] border-emerald-400 bg-emerald-500/20 shadow-lg"
+                  : "border-emerald-500/30 bg-emerald-500/10 hover:border-emerald-400/60"
               }`}
             >
-              <div className="font-mono text-[10px] font-bold uppercase">Confirmed</div>
-              <div className="font-heading text-3xl font-black">{analysis.confirmed.length}</div>
+              <div className="font-mono text-[10px] font-bold uppercase text-emerald-400">
+                Confirmed
+              </div>
+              <div className="font-heading text-3xl font-black text-emerald-300 mt-1">
+                {analysis.confirmed.length}
+              </div>
             </button>
+
             <button
+              type="button"
               onClick={() => setSection("unclear")}
-              className={`neo-card-sm p-4 text-left bg-unclear hover:opacity-90 ${
-                section === "unclear" ? "ring-2 ring-foreground" : ""
+              className={`rounded-2xl border p-5 text-left transition-all duration-200 hover:-translate-y-1 hover:scale-[1.04] ${
+                section === "unclear"
+                  ? "scale-[1.03] border-amber-400 bg-amber-500/20 shadow-lg"
+                  : "border-amber-500/30 bg-amber-500/10 hover:border-amber-400/60"
               }`}
             >
-              <div className="font-mono text-[10px] font-bold uppercase">Unclear</div>
-              <div className="font-heading text-3xl font-black">{analysis.unclear.length}</div>
+              <div className="font-mono text-[10px] font-bold uppercase text-amber-400">
+                Unclear
+              </div>
+              <div className="font-heading text-3xl font-black text-amber-300 mt-1">
+                {analysis.unclear.length}
+              </div>
             </button>
+
             <button
+              type="button"
               onClick={() => setSection("missing")}
-              className={`neo-card-sm p-4 text-left bg-missing hover:opacity-90 ${
-                section === "missing" ? "ring-2 ring-foreground" : ""
+              className={`rounded-2xl border p-5 text-left transition-all duration-200 hover:-translate-y-1 hover:scale-[1.04] ${
+                section === "missing"
+                  ? "scale-[1.03] border-rose-400 bg-rose-500/20 shadow-lg"
+                  : "border-rose-500/30 bg-rose-500/10 hover:border-rose-400/60"
               }`}
             >
-              <div className="font-mono text-[10px] font-bold uppercase">Missing</div>
-              <div className="font-heading text-3xl font-black">{analysis.missing.length}</div>
+              <div className="font-mono text-[10px] font-bold uppercase text-rose-400">
+                Missing
+              </div>
+              <div className="font-heading text-3xl font-black text-rose-300 mt-1">
+                {analysis.missing.length}
+              </div>
             </button>
           </div>
 
           {/* Confirmed Findings */}
-          {(section === "overview" || section === "confirmed") && (
+          {section === "confirmed" && (
             <section className="space-y-3">
               <h2 className="font-heading text-lg font-black uppercase">Confirmed Requirements</h2>
               {analysis.confirmed.map((c) => (
@@ -436,7 +444,7 @@ export default function AnalysisDashboardPage() {
           )}
 
           {/* Unclear Findings */}
-          {(section === "overview" || section === "unclear") && (
+          {section === "unclear" && (
             <section className="space-y-3">
               <h2 className="font-heading text-lg font-black uppercase">Unclear Wording</h2>
               {analysis.unclear.map((u) => (
@@ -493,7 +501,7 @@ export default function AnalysisDashboardPage() {
           )}
 
           {/* Missing Decisions */}
-          {(section === "overview" || section === "missing") && (
+          {section === "missing" && (
             <section className="space-y-3">
               <h2 className="font-heading text-lg font-black uppercase">Missing Decisions</h2>
               {analysis.missing.map((m) => (
@@ -538,7 +546,7 @@ export default function AnalysisDashboardPage() {
           )}
 
           {/* Deliverables Checklist */}
-          {(section === "overview" || section === "deliverables") && (
+          {section === "deliverables" && (
             <section className="space-y-3">
               <h2 className="font-heading text-lg font-black uppercase">Deliverables Checklist</h2>
               <div className="neo-card divide-y divide-border">
@@ -583,7 +591,7 @@ export default function AnalysisDashboardPage() {
           )}
 
           {/* Client Questions */}
-          {(section === "overview" || section === "questions") && (
+          {section === "questions" && (
             <section className="space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="font-heading text-lg font-black uppercase">
@@ -782,45 +790,6 @@ export default function AnalysisDashboardPage() {
             </section>
           )}
         </main>
-
-        {/* Right Original Request Panel */}
-        <aside className="lg:col-span-3 neo-card p-4 space-y-3 lg:sticky lg:top-20">
-          <div className="flex items-center justify-between border-b border-border pb-2">
-            <span className="font-mono text-[11px] font-bold uppercase tracking-wider">
-              Original Request
-            </span>
-            {highlightedQuote && (
-              <button
-                onClick={() => setHighlightedQuote(null)}
-                className="font-mono text-[10px] underline"
-              >
-                Clear highlight
-              </button>
-            )}
-          </div>
-          <div className="max-h-[45vh] overflow-y-auto">{renderHighlightedOriginal()}</div>
-          <div className="border-t border-border pt-3 space-y-2">
-            <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted block">
-              Add Follow-Up Info (Progressive Update)
-            </label>
-            <textarea
-              rows={3}
-              value={followUpText}
-              onChange={(e) => setFollowUpText(e.target.value)}
-              placeholder="Paste new client answers or details..."
-              className="w-full border border-border bg-background p-2 text-xs focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={handleProgressiveUpdate}
-              disabled={updating || !followUpText.trim()}
-              className="w-full neo-btn py-1.5 text-xs font-bold disabled:opacity-50"
-              style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
-            >
-              {updating ? "Updating Brief..." : "Update Brief"}
-            </button>
-          </div>
-        </aside>
       </div>
     </WorkspaceShell>
   );

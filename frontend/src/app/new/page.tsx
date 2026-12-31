@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Folder, Loader2, X, AlertTriangle, Upload, Sparkles, CheckCircle2, HelpCircle, FileCheck2 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
@@ -16,6 +16,8 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v
 
 export default function NewBriefPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const autoRanRef = useRef(false);
   const { user } = useAuthStore();
   const { originalRequest, projects, setOriginalRequest, saveProject } = useBriefStore();
   const [projectName, setProjectName] = useState("");
@@ -52,10 +54,20 @@ export default function NewBriefPage() {
     }
   }, [user, router]);
 
+  useEffect(() => {
+    const promptParam = searchParams.get("prompt");
+    const autorun = searchParams.get("autorun");
+    if (user && promptParam && autorun === "1" && !autoRanRef.current) {
+      autoRanRef.current = true;
+      setText(promptParam);
+      handleAnalyze(promptParam);
+    }
+  }, [user, searchParams]);
+
   if (!user) return null;
 
-  const handleAnalyze = async () => {
-    const trimmed = text.trim();
+  const handleAnalyze = async (overrideText?: string) => {
+    const trimmed = (overrideText ?? text).trim();
     if (trimmed.length < 10) {
       setError("Please paste a client request (at least 10 characters) before analyzing.");
       return;
@@ -216,7 +228,7 @@ export default function NewBriefPage() {
 
               <button
                 type="button"
-                onClick={handleAnalyze}
+                onClick={() => handleAnalyze()}
                 disabled={loading}
                 className="w-full rounded-xl py-3.5 text-sm font-bold inline-flex items-center justify-center gap-2 transition-opacity hover:opacity-95 disabled:opacity-50"
                 style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
