@@ -201,7 +201,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           <div className="border-t border-border p-3">
             <div className="rounded-xl border border-border bg-background p-3">
               <div className="font-mono text-[9px] font-bold uppercase tracking-widest text-muted">
-                {analysis ? "Review status" : "Start here"}
+                {analysis ? "Review status" : "Overview"}
               </div>
               {analysis ? (
                 <>
@@ -224,14 +224,14 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
               ) : (
                 <>
                   <p className="mt-1 text-[11px] leading-relaxed text-muted">
-                    Turn a client message into a brief your team can review.
+                    Explore how UNVAGUE works, features, and workflow.
                   </p>
                   <Link
-                    href="/new"
+                    href="/"
                     onClick={() => setMobileOpen(false)}
                     className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline"
                   >
-                    Create a brief <span aria-hidden="true">→</span>
+                    Back to Home <span aria-hidden="true">→</span>
                   </Link>
                 </>
               )}
@@ -258,16 +258,17 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <ThemeSelector />
             {user && (
-              <span
-                className="hidden max-w-40 truncate rounded-lg border border-border px-3 py-1.5 text-xs font-bold md:block"
+              <Link
+                href="/profile"
+                className="hidden max-w-40 truncate rounded-lg border border-border px-3 py-1.5 text-xs font-bold transition-opacity hover:opacity-90 md:block"
                 style={{
                   backgroundColor: "var(--color-primary)",
                   color: "var(--color-on-primary)",
                 }}
-                title={user.email}
+                title={`${user.display_name || user.email} — View profile`}
               >
                 {user.display_name || user.email}
-              </span>
+              </Link>
             )}
             <button
               type="button"

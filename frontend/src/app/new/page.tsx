@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Folder, Loader2, X, AlertTriangle, Upload, Sparkles, CheckCircle2, HelpCircle, FileCheck2 } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
+import TypewriterText from "@/components/TypewriterText";
+import SpinnerBars from "@/components/SpinnerBars";
 import { useBriefStore } from "@/stores/briefStore";
 import { useAuthStore } from "@/stores/authStore";
 
@@ -119,11 +121,15 @@ export default function NewBriefPage() {
         </div>
 
         {loading ? (
-          <div className="neo-card p-12 text-center space-y-4">
-            <Loader2 className="w-8 h-8 animate-spin mx-auto" />
-            <h2 className="font-heading text-2xl font-black">Reading between the lines.</h2>
-            <p className="text-sm text-muted max-w-md mx-auto">
-              We&rsquo;re separating explicit requirements from assumptions and unanswered decisions.
+          <div className="py-20 text-center space-y-5">
+            <SpinnerBars className="mx-auto" />
+            <h2 className="font-heading text-3xl sm:text-5xl font-black tracking-tight">
+              <TypewriterText loop={true} speed={55}>
+                Reading between the lines...
+              </TypewriterText>
+            </h2>
+            <p className="text-base sm:text-lg text-muted max-w-xl mx-auto">
+              Separating explicit requirements from assumptions and unanswered decisions.
             </p>
           </div>
         ) : (
@@ -147,9 +153,22 @@ export default function NewBriefPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="block text-sm font-bold text-foreground">
-                  Client request
-                </label>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="block text-sm font-bold text-foreground">
+                    Client request
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setText(SAMPLE_REQUEST);
+                      setError(null);
+                    }}
+                    className="px-3 py-1.5 rounded-lg border border-white/20 bg-white/10 backdrop-blur-md shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] text-xs font-bold inline-flex items-center gap-1 transition-all hover:bg-white/15"
+                    style={{ color: "var(--color-primary)" }}
+                  >
+                    Try a sample request <ArrowUpRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
                 <textarea
                   rows={6}
                   value={text}
@@ -194,20 +213,6 @@ export default function NewBriefPage() {
                   Drag and drop a PDF, or browse files
                 </div>
               </label>
-
-              <div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setText(SAMPLE_REQUEST);
-                    setError(null);
-                  }}
-                  className="text-xs font-bold inline-flex items-center gap-1 hover:underline"
-                  style={{ color: "var(--color-primary)" }}
-                >
-                  Try a sample request <ArrowUpRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
 
               <button
                 type="button"

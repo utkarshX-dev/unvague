@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import {
   Folder,
@@ -131,66 +132,40 @@ export default function ProjectsFolderPage() {
               const isActive = project.id === activeProjectId;
               const isEditing = editingId === project.id;
 
+              const confirmedCount = project.analysis.confirmed.length;
+              const unclearCount = project.analysis.unclear.length;
+              const missingCount = project.analysis.missing.length;
+              const totalCount = Math.max(1, confirmedCount + unclearCount + missingCount);
+
               return (
-                <div
+                <motion.div
                   key={project.id}
-                  className="neo-card flex flex-col justify-between bg-surface"
+                  whileHover={{ y: -8, scale: 1.03 }}
+                  whileTap={{ scale: 0.99 }}
+                  transition={{ type: "spring", stiffness: 260, damping: 24 }}
+                  className="rounded-2xl border border-border bg-surface p-5 flex flex-col justify-between gap-5 transition-colors hover:border-white/25 hover:shadow-xl cursor-pointer"
                 >
-                  <div>
-                    <div className="px-5 py-3.5 border-b border-border flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <FolderOpen className="w-4 h-4 shrink-0 text-muted" />
-                        {isEditing ? (
-                          <div className="flex items-center gap-1 flex-1 min-w-0">
-                            <input
-                              type="text"
-                              value={editName}
-                              onChange={(e) => setEditName(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") saveRename(project.id);
-                                if (e.key === "Escape") setEditingId(null);
-                              }}
-                              autoFocus
-                              className="w-full border border-border bg-background px-2 py-0.5 text-xs font-bold focus:outline-none"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => saveRename(project.id)}
-                              className="p-1 hover:bg-background border border-border"
-                              title="Save name"
-                            >
-                              <Check className="w-3 h-3" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setEditingId(null)}
-                              className="p-1 hover:bg-background border border-border"
-                              title="Cancel"
-                            >
-                              <X className="w-3 h-3" />
-                            </button>
-                          </div>
-                        ) : (
-                          <h3
-                            className="font-heading font-black text-base truncate"
-                            title={project.name}
-                          >
-                            {project.name}
-                          </h3>
-                        )}
+                  <div className="space-y-4">
+                    {/* Top row: Folder icon + Actions */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div
+                        className="w-9 h-9 rounded-xl border border-border bg-elevated flex items-center justify-center shrink-0"
+                        style={{ color: "var(--color-primary)" }}
+                      >
+                        <FolderOpen className="w-4 h-4" />
                       </div>
 
                       {!isEditing && (
                         <div className="flex items-center gap-1 shrink-0">
                           {isActive && (
-                            <span className="font-mono text-[10px] font-bold uppercase px-1.5 py-0.5 border border-border bg-confirmed">
+                            <span className="font-mono text-[10px] font-bold uppercase px-2 py-0.5 rounded-md border border-border bg-confirmed">
                               Active
                             </span>
                           )}
                           <button
                             type="button"
                             onClick={() => startRename(project.id, project.name)}
-                            className="p-1.5 hover:bg-background border border-transparent hover:border-border"
+                            className="w-8 h-8 rounded-lg border border-border bg-elevated flex items-center justify-center text-muted hover:text-foreground transition-colors"
                             title="Rename project"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
@@ -198,7 +173,7 @@ export default function ProjectsFolderPage() {
                           <button
                             type="button"
                             onClick={() => deleteProject(project.id)}
-                            className="p-1.5 hover:bg-missing border border-transparent hover:border-border"
+                            className="w-8 h-8 rounded-lg border border-border bg-elevated flex items-center justify-center text-muted hover:text-rose-400 transition-colors"
                             title="Delete project"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -207,43 +182,104 @@ export default function ProjectsFolderPage() {
                       )}
                     </div>
 
-                    <div className="p-5 space-y-4">
-                      <p className="text-xs text-muted line-clamp-3 leading-relaxed">
+                    {/* Title & Request Preview */}
+                    <div className="space-y-2">
+                      {isEditing ? (
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="text"
+                            value={editName}
+                            onChange={(e) => setEditName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") saveRename(project.id);
+                              if (e.key === "Escape") setEditingId(null);
+                            }}
+                            autoFocus
+                            className="w-full rounded-lg border border-border bg-background px-2.5 py-1 text-sm font-bold focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => saveRename(project.id)}
+                            className="p-1.5 rounded-lg border border-border bg-elevated"
+                            title="Save name"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingId(null)}
+                            className="p-1.5 rounded-lg border border-border bg-elevated"
+                            title="Cancel"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <h3
+                          className="font-heading font-bold text-lg leading-snug line-clamp-2"
+                          title={project.name}
+                        >
+                          {project.name}
+                        </h3>
+                      )}
+
+                      <p className="text-xs text-muted line-clamp-2 leading-relaxed">
                         {project.originalRequest}
                       </p>
+                    </div>
 
-                      <div className="flex flex-wrap gap-1.5 font-mono text-[10px] font-bold uppercase">
-                        <span className="px-2 py-0.5 border border-border bg-confirmed">
-                          {project.analysis.confirmed.length} Confirmed
+                    {/* Segmented Progress Bar + Counts */}
+                    <div className="space-y-2 pt-1">
+                      <div className="flex h-1.5 w-full gap-1 overflow-hidden rounded-full bg-elevated">
+                        {confirmedCount > 0 && (
+                          <div
+                            className="h-full rounded-full bg-emerald-400"
+                            style={{ width: `${(confirmedCount / totalCount) * 100}%` }}
+                          />
+                        )}
+                        {unclearCount > 0 && (
+                          <div
+                            className="h-full rounded-full bg-amber-400"
+                            style={{ width: `${(unclearCount / totalCount) * 100}%` }}
+                          />
+                        )}
+                        {missingCount > 0 && (
+                          <div
+                            className="h-full rounded-full bg-rose-400"
+                            style={{ width: `${(missingCount / totalCount) * 100}%` }}
+                          />
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between text-[11px] font-medium text-muted">
+                        <span>
+                          <strong className="text-emerald-400">{confirmedCount}</strong> Confirmed
                         </span>
-                        <span className="px-2 py-0.5 border border-border bg-unclear">
-                          {project.analysis.unclear.length} Unclear
+                        <span>
+                          <strong className="text-amber-400">{unclearCount}</strong> Unclear
                         </span>
-                        <span className="px-2 py-0.5 border border-border bg-missing">
-                          {project.analysis.missing.length} Missing
+                        <span>
+                          <strong className="text-rose-400">{missingCount}</strong> Missing
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="px-5 py-3.5 border-t border-border flex items-center justify-between gap-2">
-                    <span className="font-mono text-[10px] text-muted inline-flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {formatDate(project.updatedAt)}
+                  {/* Bottom Row: Date + Open */}
+                  <div className="pt-3 border-t border-border flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-muted inline-flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5" />
+                      {formatDate(project.createdAt || project.updatedAt)}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleOpen(project.id)}
-                      className="neo-btn px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1"
-                      style={{
-                        backgroundColor: "var(--color-primary)",
-                        color: "var(--color-on-primary)",
-                      }}
+                      className="rounded-xl border border-border bg-elevated px-3.5 py-1.5 text-xs font-bold text-foreground inline-flex items-center gap-1 hover:opacity-90 transition-opacity"
                     >
                       Open <ArrowUpRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>
