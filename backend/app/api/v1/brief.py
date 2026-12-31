@@ -1,4 +1,5 @@
 import io
+import re
 from typing import List, Optional
 from fastapi import APIRouter, File, HTTPException, Response, UploadFile, status
 from pydantic import BaseModel, Field
@@ -57,6 +58,14 @@ class DeliverableItem(BaseModel):
     title: str
     description: str
     source_status: str = "confirmed"
+    source_finding_id: Optional[str] = None
+
+
+class OutOfScopeItem(BaseModel):
+    id: str
+    title: str
+    description: str
+    evidence: str
 
 
 class ClientQuestion(BaseModel):
@@ -75,6 +84,74 @@ class BriefAnalysisOutput(BaseModel):
     missing: List[MissingDecision] = Field(default_factory=list)
     deliverables: List[DeliverableItem] = Field(default_factory=list)
     questions: List[ClientQuestion] = Field(default_factory=list)
+    out_of_scope: List[OutOfScopeItem] = Field(default_factory=list)
+
+
+VAGUE_LANGUAGE = re.compile(
+    r"\b(?:soon|simple|clean|limited|modern|fast|asap|quickly|quick|"
+    r"professional|easy|intuitive|user[- ]friendly)\b",
+    re.IGNORECASE,
+)
+BUDGET_LANGUAGE = re.compile(r"\b(?:budget|cost|price|spend|afford)\b", re.IGNORECASE)
+EXPLICIT_EXCLUSION = re.compile(
+    r"\b(?:out of scope|not now|not at this stage|not needed|not required|"
+    r"not included|not in scope|not planned|no\s+\w+(?:\s+\w+){0,2}\s+"
+    r"(?:needed|required|planned|for now)|later.{0,40}but not now)\b",
+    re.IGNORECASE,
+)
+DEADLINE_QUESTION = re.compile(r"\b(?:deadline|date|launch|due|when|timeline)\b", re.IGNORECASE)
+BUDGET_QUESTION = re.compile(r"\b(?:budget|cost|price|spend|afford)\b", re.IGNORECASE)
+BOOKING_RULE_QUESTION = re.compile(
+    r"\b(?:booking|book|capacity|cancel|cancellation|login|log in|class size|waitlist)\b",
+    re.IGNORECASE,
+)
+
+
+def _has_exact_evidence(evidence: str, request_text: str) -> bool:
+    return bool(evidence.strip()) and evidence.strip() in request_text
+
+
+def _is_explicitly_excluded(evidence: str) -> bool:
+    return bool(EXPLICIT_EXCLUSION.search(evidence))
+
+
+def _clarification_for_vague_phrase(phrase: str) -> str:
+    if BUDGET_LANGUAGE.search(phrase):
+        return "What approximate budget range should we plan for?"
+    if re.search(r"\b(?:soon|asap|quickly|quick)\b", phrase, re.IGNORECASE):
+        return "What is the target launch date?"
+    if re.search(r"\bflyer\b", phrase, re.IGNORECASE):
+        return "Could you share the flyer and point out what you like about its colors, font, or layout?"
+    return f"Could you clarify what you mean by {phrase.strip()!r}?"
+
+
+def _finding_to_unclear(item: ConfirmedFinding) -> UnclearFinding:
+    return UnclearFinding(
+        id=item.id,
+        title=item.title,
+        phrase=item.evidence.strip(),
+        explanation="This wording is subjective or does not define a measurable scope.",
+        evidence=item.evidence.strip(),
+        clarification_needed=_clarification_for_vague_phrase(item.evidence),
+    )
+
+
+def _deduplicate_budget_decisions(
+    missing: List[MissingDecision], unclear: List[UnclearFinding]
+) -> List[MissingDecision]:
+    budget_is_unclear = any(
+        BUDGET_LANGUAGE.search(f"{item.title} {item.phrase} {item.clarification_needed}")
+        for item in unclear
+    )
+    if not budget_is_unclear:
+        return missing
+    return [
+        item
+        for item in missing
+        if not BUDGET_LANGUAGE.search(
+            f"{item.title} {item.reason} {item.clarification_needed}"
+        )
+    ]
 
 
 @router.post("/analyze", response_model=BriefAnalysisOutput)
@@ -88,12 +165,29 @@ async def analyze_brief(payload: BriefAnalyzeRequest):
 
     system_prompt = (
         "You are UNVAGUE's Brief Intelligence Engine. Analyze the client request and separate "
-        "what is explicitly confirmed, what is unclear/ambiguous, and what critical decisions are missing.\n\n"
+        "explicitly confirmed requirements, vague/ambiguous wording, missing decisions, and explicit "
+        "out-of-scope items.\n\n"
         "STRICT RULES:\n"
         "1. Never invent client requirements.\n"
-        "2. Every 'confirmed' and 'unclear' finding MUST include an 'evidence' field that is an EXACT verbatim substring of the client request.\n"
-        "3. Never fabricate quotes for 'missing' decisions.\n"
-        "4. Prioritize client questions (high | medium | low) by impact on scope, cost, and delivery."
+        "2. Every confirmed, unclear, and out-of-scope item MUST include an exact, case-sensitive, "
+        "verbatim evidence substring from the client request.\n"
+        "3. Words such as soon, simple, clean, limited, modern, fast, ASAP, quickly, professional, "
+        "easy, or intuitive are vague: do not classify a requirement containing them as confirmed.\n"
+        "4. Put explicitly deferred or excluded work (for example 'not now', 'not needed', or "
+        "'out of scope') into out_of_scope, never confirmed or unclear.\n"
+        "5. Never fabricate quotes for missing decisions. Do not duplicate one decision across "
+        "unclear and missing (especially a limited budget).\n"
+        "6. Create deliverables only from confirmed features. Each deliverable MUST set "
+        "source_finding_id to the id of the confirmed finding it implements; never create a "
+        "deliverable from unclear, missing, or out-of-scope items. Put the primary requested "
+        "product/deliverable first in the confirmed list.\n"
+        "7. Generate concise, single-issue client questions, ordered by high/medium/low impact. "
+        "Put deadline, budget, and booking/business rules first. Return at most 12 questions so "
+        "the first six can be sent now and the rest reviewed later. Each question must ask one "
+        "thing, be short, and end with a question mark.\n"
+        "8. Check for missing decisions about authentication, cancellation and capacity rules, "
+        "who updates schedules and how, domain/hosting ownership, promised asset delivery dates, "
+        "and the client's definition of done whenever relevant to the request."
     )
 
     user_prompt = f"CLIENT REQUEST:\n{text}"
@@ -112,28 +206,129 @@ async def analyze_brief(payload: BriefAnalyzeRequest):
         model_id=payload.model_id,
     )
 
-    # Deterministic evidence validation against original request
-    lower_text = text.lower()
+    # Apply deterministic source-evidence, vagueness, and exclusion checks.
     validated_confirmed = []
-    downgraded_unclear = list(result.unclear)
+    validated_unclear = []
+    validated_missing = list(result.missing)
+    out_of_scope = [
+        item
+        for item in result.out_of_scope
+        if _has_exact_evidence(item.evidence, text)
+        and _is_explicitly_excluded(item.evidence)
+    ]
 
     for item in result.confirmed:
-        if item.evidence and item.evidence.strip().lower() in lower_text:
-            validated_confirmed.append(item)
-        else:
-            downgraded_unclear.append(
-                UnclearFinding(
+        if not _has_exact_evidence(item.evidence, text):
+            validated_missing.append(
+                MissingDecision(
                     id=item.id,
                     title=item.title,
-                    phrase=item.description,
-                    explanation="AI extracted this requirement, but exact verbatim evidence could not be verified in the source text.",
-                    evidence=item.evidence or "",
-                    clarification_needed=f"Please confirm: {item.description}",
+                    category=item.category,
+                    reason="The model's supporting quote was not found verbatim in the original request.",
+                    clarification_needed=f"Please confirm whether this is in scope: {item.description}",
                 )
             )
+        elif _is_explicitly_excluded(item.evidence):
+            out_of_scope.append(
+                OutOfScopeItem(
+                    id=item.id,
+                    title=item.title,
+                    description=item.description,
+                    evidence=item.evidence.strip(),
+                )
+            )
+        elif VAGUE_LANGUAGE.search(item.evidence):
+            validated_unclear.append(_finding_to_unclear(item))
+        else:
+            validated_confirmed.append(item)
 
+    for item in result.unclear:
+        if not _has_exact_evidence(item.evidence, text):
+            validated_missing.append(
+                MissingDecision(
+                    id=item.id,
+                    title=item.title,
+                    category="Unclear source evidence",
+                    reason="The supporting quote could not be verified in the original request.",
+                    clarification_needed=item.clarification_needed,
+                )
+            )
+        elif _is_explicitly_excluded(item.evidence):
+            out_of_scope.append(
+                OutOfScopeItem(
+                    id=item.id,
+                    title=item.title,
+                    description=item.explanation,
+                    evidence=item.evidence.strip(),
+                )
+            )
+        else:
+            if VAGUE_LANGUAGE.search(item.evidence):
+                validated_unclear.append(
+                    item.model_copy(
+                        update={
+                            "clarification_needed": _clarification_for_vague_phrase(
+                                item.evidence
+                            )
+                        }
+                    )
+                )
+            else:
+                validated_unclear.append(item)
+
+    validated_confirmed.sort(
+        key=lambda item: 0
+        if re.search(
+            r"\b(?:website|web site|web application)\b",
+            f"{item.title} {item.description}",
+            re.IGNORECASE,
+        )
+        else 1
+    )
+    confirmed_ids = {item.id for item in validated_confirmed}
     result.confirmed = validated_confirmed
-    result.unclear = downgraded_unclear
+    result.unclear = validated_unclear
+    result.missing = _deduplicate_budget_decisions(validated_missing, validated_unclear)
+    unique_out_of_scope = {}
+    for item in out_of_scope:
+        unique_out_of_scope[(item.title.casefold(), item.evidence.casefold())] = item
+    result.out_of_scope = list(unique_out_of_scope.values())
+    result.deliverables = [
+        item
+        for item in result.deliverables
+        if item.source_status == "confirmed"
+        and item.source_finding_id is not None
+        and item.source_finding_id in confirmed_ids
+    ]
+    for question in result.questions:
+        if (
+            DEADLINE_QUESTION.search(question.question)
+            or BUDGET_QUESTION.search(question.question)
+            or BOOKING_RULE_QUESTION.search(question.question)
+        ):
+            question.priority = "high"
+
+    priority_order = {"high": 0, "medium": 1, "low": 2}
+    topic_order = (
+        (DEADLINE_QUESTION, 0),
+        (BUDGET_QUESTION, 1),
+        (BOOKING_RULE_QUESTION, 2),
+    )
+
+    def question_sort_key(question: ClientQuestion) -> tuple[int, int]:
+        topic_priority = next(
+            (rank for pattern, rank in topic_order if pattern.search(question.question)),
+            3,
+        )
+        return (
+            topic_priority,
+            priority_order.get(question.priority.lower(), 3),
+        )
+
+    result.questions = sorted(
+        result.questions,
+        key=question_sort_key,
+    )[:12]
     return result
 
 

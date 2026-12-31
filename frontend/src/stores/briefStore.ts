@@ -48,6 +48,13 @@ export interface ClientQuestion {
   edited?: boolean;
 }
 
+export interface OutOfScopeItem {
+  id: string;
+  title: string;
+  description: string;
+  evidence: string;
+}
+
 export interface BriefAnalysis {
   project_title: string;
   project_overview: string;
@@ -56,6 +63,7 @@ export interface BriefAnalysis {
   missing: MissingDecision[];
   deliverables: DeliverableItem[];
   questions: ClientQuestion[];
+  out_of_scope?: OutOfScopeItem[];
 }
 
 export type ProjectStatus = "active" | "in_review" | "on_hold" | "completed" | "archived";

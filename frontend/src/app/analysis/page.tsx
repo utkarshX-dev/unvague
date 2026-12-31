@@ -23,6 +23,7 @@ type SectionId =
   | "confirmed"
   | "unclear"
   | "missing"
+  | "out_of_scope"
   | "deliverables"
   | "questions"
   | "editor"
@@ -236,13 +237,22 @@ function AnalysisDashboardContent() {
       `\n## Project Overview\n${analysis.project_overview}`,
       `\n## Confirmed Requirements (${analysis.confirmed.length})\n` +
         analysis.confirmed.map((c) => `- **${c.title}**: ${c.description}`).join("\n"),
+      `\n## Unclear Wording (${analysis.unclear.length})\n` +
+        analysis.unclear.map((item) => `- **${item.phrase}**: ${item.explanation} Ask: ${item.clarification_needed}`).join("\n"),
       `\n## Deliverables (${analysis.deliverables.length})\n` +
         analysis.deliverables.map((d) => `- [${d.completed ? "x" : " "}] **${d.title}**: ${d.description}`).join("\n"),
     ];
 
+    if (analysis.out_of_scope?.length) {
+      sections.push(
+        `\n## Out of Scope\n` +
+          analysis.out_of_scope.map((item) => `- **${item.title}**: ${item.description}`).join("\n")
+      );
+    }
+
     if (analysis.missing.length > 0) {
       sections.push(
-        `\n## Pending Decisions (${analysis.missing.length} To Be Confirmed)\n` +
+        `\n## Missing Decisions (${analysis.missing.length} To Be Confirmed)\n` +
           analysis.missing.map((m) => `- **${m.title}**: To be confirmed (${m.reason})`).join("\n")
       );
     }
@@ -280,6 +290,7 @@ function AnalysisDashboardContent() {
     { id: "confirmed", label: `Confirmed (${analysis.confirmed.length})` },
     { id: "unclear", label: `Unclear (${analysis.unclear.length})` },
     { id: "missing", label: `Missing (${analysis.missing.length})` },
+    { id: "out_of_scope", label: `Out of scope (${analysis.out_of_scope?.length ?? 0})` },
     { id: "deliverables", label: `Deliverables (${analysis.deliverables.length})` },
     { id: "questions", label: `Client Questions (${analysis.questions.length})` },
     { id: "editor", label: "Brief Editor" },
@@ -287,6 +298,80 @@ function AnalysisDashboardContent() {
   ];
   const unresolvedCount = analysis.unclear.length + analysis.missing.length;
   const openQuestionCount = analysis.questions.filter((question) => !question.resolved).length;
+  const questionPriority = (priority: string) => {
+    switch (priority.toLowerCase()) {
+      case "high":
+        return 0;
+      case "medium":
+        return 1;
+      case "low":
+        return 2;
+      default:
+        return 3;
+    }
+  };
+  const sortedQuestions = [...analysis.questions].sort(
+    (left, right) => questionPriority(left.priority) - questionPriority(right.priority)
+  );
+  const priorityQuestions = sortedQuestions.slice(0, 6);
+  const laterQuestions = sortedQuestions.slice(6);
+  const renderQuestion = (q: (typeof analysis.questions)[number], idx: number) => (
+    <div key={q.id} className="neo-card p-4 space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="font-mono text-xs font-bold uppercase">
+          Q{idx + 1} • {q.priority} Priority
+        </span>
+        <div className="flex items-center gap-2">
+          {q.edited && (
+            <span className="font-mono text-[9px] font-bold uppercase text-muted">Manual edit</span>
+          )}
+          <button
+            type="button"
+            onClick={() => beginEdit({ kind: "question", id: q.id }, q.question, q.reason)}
+            className="p-1 border border-border hover:bg-elevated"
+            aria-label={`Edit client question ${idx + 1}`}
+          >
+            <Edit3 className="w-3 h-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() => copyText(q.id, q.question)}
+            className="p-1 border border-border hover:bg-elevated"
+            title="Copy question"
+          >
+            {copiedId === q.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => toggleQuestionResolved(q.id)}
+            className={`px-2 py-0.5 text-[10px] font-bold uppercase border border-border ${
+              q.resolved ? "bg-confirmed" : "bg-surface"
+            }`}
+          >
+            {q.resolved ? "Resolved" : "Mark Resolved"}
+          </button>
+          <button
+            type="button"
+            onClick={() => deleteQuestion(q.id)}
+            className="p-1 border border-border hover:bg-missing"
+            title="Delete question"
+          >
+            <Trash2 className="w-3 h-3" />
+          </button>
+        </div>
+      </div>
+      {editingItem?.kind === "question" && editingItem.id === q.id ? (
+        renderEditForm()
+      ) : (
+        <>
+          <p className={`text-sm font-bold ${q.resolved ? "line-through text-muted" : ""}`}>
+            {q.question}
+          </p>
+          <p className="text-xs text-muted">{q.reason}</p>
+        </>
+      )}
+    </div>
+  );
 
   return (
     <WorkspaceShell title={analysis.project_title || "Brief review"}>
@@ -566,6 +651,32 @@ function AnalysisDashboardContent() {
             </section>
           )}
 
+          {section === "out_of_scope" && (
+            <section className="space-y-3">
+              <h2 className="font-heading text-lg font-black uppercase">Out of Scope</h2>
+              {(analysis.out_of_scope ?? []).length === 0 ? (
+                <p className="neo-card p-4 text-sm text-muted">
+                  No explicit exclusions were found in the original request.
+                </p>
+              ) : (
+                analysis.out_of_scope?.map((item) => (
+                  <div key={item.id} className="neo-card p-4 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-heading font-bold text-base">{item.title}</span>
+                      <span className="px-2 py-0.5 font-mono text-[10px] font-bold uppercase border border-border bg-elevated">
+                        Out of scope
+                      </span>
+                    </div>
+                    <p className="text-sm">{item.description}</p>
+                    <p className="border-l-2 border-border pl-3 font-mono text-[11px] text-muted">
+                      Source phrase: &ldquo;{item.evidence}&rdquo;
+                    </p>
+                  </div>
+                ))
+              )}
+            </section>
+          )}
+
           {/* Deliverables Checklist */}
           {section === "deliverables" && (
             <section className="space-y-3">
@@ -616,75 +727,29 @@ function AnalysisDashboardContent() {
             <section className="space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="font-heading text-lg font-black uppercase">
-                  Before You Build, Ask These
+                  Priority Questions
                 </h2>
                 <button
-                  onClick={() =>
-                    copyText(
-                      "all-q",
-                      analysis.questions.map((q, i) => `${i + 1}. ${q.question}`).join("\n")
-                    )
-                  }
+                  onClick={() => copyText("all-q", priorityQuestions.map((q, i) => `${i + 1}. ${q.question}`).join("\n"))}
                   className="neo-btn bg-surface px-3 py-1 text-xs font-bold inline-flex items-center gap-1.5"
                 >
                   {copiedId === "all-q" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  Copy All Questions
+                  Copy questions
                 </button>
               </div>
-              {analysis.questions.map((q, idx) => (
-                <div key={q.id} className="neo-card p-4 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs font-bold uppercase">
-                      Q{idx + 1} • {q.priority} Priority
-                    </span>
-                    <div className="flex items-center gap-2">
-                      {q.edited && (
-                        <span className="font-mono text-[9px] font-bold uppercase text-muted">Manual edit</span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => beginEdit({ kind: "question", id: q.id }, q.question, q.reason)}
-                        className="p-1 border border-border hover:bg-elevated"
-                        aria-label={`Edit client question ${idx + 1}`}
-                      >
-                        <Edit3 className="w-3 h-3" />
-                      </button>
-                      <button
-                        onClick={() => copyText(q.id, q.question)}
-                        className="p-1 border border-border hover:bg-elevated"
-                        title="Copy question"
-                      >
-                        {copiedId === q.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                      </button>
-                      <button
-                        onClick={() => toggleQuestionResolved(q.id)}
-                        className={`px-2 py-0.5 text-[10px] font-bold uppercase border border-border ${
-                          q.resolved ? "bg-confirmed" : "bg-surface"
-                        }`}
-                      >
-                        {q.resolved ? "Resolved" : "Mark Resolved"}
-                      </button>
-                      <button
-                        onClick={() => deleteQuestion(q.id)}
-                        className="p-1 border border-border hover:bg-missing"
-                        title="Delete question"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    </div>
+              {priorityQuestions.map(renderQuestion)}
+              {laterQuestions.length > 0 && (
+                <details className="neo-card p-4">
+                  <summary className="cursor-pointer font-heading font-bold">
+                    Later ({laterQuestions.length})
+                  </summary>
+                  <div className="mt-4 space-y-3">
+                    {laterQuestions.map((question, index) =>
+                      renderQuestion(question, index + priorityQuestions.length)
+                    )}
                   </div>
-                  {editingItem?.kind === "question" && editingItem.id === q.id ? (
-                    renderEditForm()
-                  ) : (
-                    <>
-                      <p className={`text-sm font-bold ${q.resolved ? "line-through text-muted" : ""}`}>
-                        {q.question}
-                      </p>
-                      <p className="text-xs text-muted">{q.reason}</p>
-                    </>
-                  )}
-                </div>
-              ))}
+                </details>
+              )}
             </section>
           )}
 
@@ -729,7 +794,7 @@ function AnalysisDashboardContent() {
                     style={{ backgroundColor: "var(--color-primary)", color: "var(--color-on-primary)" }}
                   >
                     {copiedId === "brief" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    Copy Complete Brief
+                    Copy brief
                   </button>
                 </div>
               </div>
@@ -762,6 +827,26 @@ function AnalysisDashboardContent() {
                     ))}
                   </ul>
                 </div>
+
+                {analysis.unclear.length > 0 && (
+                  <div className="space-y-3">
+                    <h4 className="font-heading text-sm font-black uppercase tracking-wider">
+                      Unclear Wording ({analysis.unclear.length})
+                    </h4>
+                    <ul className="space-y-2">
+                      {analysis.unclear.map((item) => (
+                        <li key={item.id} className="text-xs leading-relaxed flex items-start gap-2">
+                          <span className="px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase border border-border bg-unclear shrink-0">
+                            Unclear
+                          </span>
+                          <span>
+                            <strong className="font-bold">{item.phrase}:</strong> {item.explanation} Ask: {item.clarification_needed}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
                 <div className="space-y-3">
                   <h4 className="font-heading text-sm font-black uppercase tracking-wider">
@@ -796,6 +881,26 @@ function AnalysisDashboardContent() {
                           </span>
                           <span>
                             <strong className="font-bold">{m.title}:</strong> {m.reason}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {(analysis.out_of_scope ?? []).length > 0 && (
+                  <div className="space-y-3">
+                    <h4 className="font-heading text-sm font-black uppercase tracking-wider">
+                      Out of Scope
+                    </h4>
+                    <ul className="space-y-2">
+                      {analysis.out_of_scope?.map((item) => (
+                        <li key={item.id} className="text-xs leading-relaxed flex items-start gap-2">
+                          <span className="px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase border border-border bg-elevated shrink-0">
+                            Excluded
+                          </span>
+                          <span>
+                            <strong className="font-bold">{item.title}:</strong> {item.description}
                           </span>
                         </li>
                       ))}
